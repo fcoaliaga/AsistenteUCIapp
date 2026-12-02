@@ -1,0 +1,26 @@
+{
+  "name": "Asistente UCI",
+  "short_name": "Asistente UCI",
+  "description": "Preparación, dilución, dosis, vías y compatibilidades de los fármacos de UCI. Apoyo para enfermería.",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f2f5f6",
+  "theme_color": "#0d5c6b",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

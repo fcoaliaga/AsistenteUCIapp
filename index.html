@@ -1,0 +1,2429 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Asistente UCI</title>
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Asistente UCI">
+<meta name="theme-color" content="#0d5c6b">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Crect width=%2224%22 height=%2224%22 rx=%225%22 fill=%22%230d5c6b%22/%3E%3Cpath d=%22M3 13h4l2-5 3 9 2-6 1.5 2H21%22 fill=%22none%22 stroke=%22white%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#f2f5f6; --surface:#ffffff; --surface2:#f7f9fa; --ink:#14212a; --muted:#5b6b74; --line:#dbe3e7;
+  --accent:#0d5c6b; --accent-ink:#ffffff; --accent-soft:#e0eff1;
+  --ok:#17744a; --ok-bg:#e1f3e8;
+  --info:#1a5a9e; --info-bg:#e3eefb;
+  --warn:#8a5300; --warn-bg:#fdf0d3;
+  --bad:#b01f2e; --bad-bg:#fbe4e6;
+  --vaso:#9b2c5a; --vaso-bg:#f8e5ee;
+  --radius:14px;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f1619; --surface:#172126; --surface2:#1d292f; --ink:#e8f0f2; --muted:#9db0b8; --line:#2c3b42;
+    --accent:#5cc0cf; --accent-ink:#06262c; --accent-soft:#163940;
+    --ok:#6fd39c; --ok-bg:#163527;
+    --info:#8dbcf2; --info-bg:#172c44;
+    --warn:#f0bf5e; --warn-bg:#3a2d10;
+    --bad:#f08a94; --bad-bg:#41191d;
+    --vaso:#f28fb8; --vaso-bg:#3d1a2a;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+    --bg:#0f1619; --surface:#172126; --surface2:#1d292f; --ink:#e8f0f2; --muted:#9db0b8; --line:#2c3b42;
+    --accent:#5cc0cf; --accent-ink:#06262c; --accent-soft:#163940;
+    --ok:#6fd39c; --ok-bg:#163527;
+    --info:#8dbcf2; --info-bg:#172c44;
+    --warn:#f0bf5e; --warn-bg:#3a2d10;
+    --bad:#f08a94; --bad-bg:#41191d;
+    --vaso:#f28fb8; --vaso-bg:#3d1a2a;
+    color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+button,input,select,label,summary,a{touch-action:manipulation}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:calc(80px + env(safe-area-inset-bottom,0px))}
+h1,h2,h3{line-height:1.2;margin:0}
+h2{font-size:1.3rem;margin-bottom:6px}
+h3{font-size:1rem;margin:0 0 6px}
+p{margin:.45em 0}
+ul,ol{margin:.35em 0;padding-left:1.2em}
+li{margin:.25em 0}
+a{color:var(--accent)}
+button{font:inherit;color:inherit;cursor:pointer}
+.wrap{max-width:900px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+/* Cabecera */
+header.top{background:var(--accent);color:var(--accent-ink);padding-top:calc(10px + env(safe-area-inset-top,0px));padding-bottom:10px}
+header.top .wrap{display:flex;align-items:center;gap:10px}
+header.top .brand{flex:1;min-width:0}
+header.top h1{font-size:1.2rem;display:flex;align-items:center;gap:8px}
+header.top p{margin:1px 0 0;font-size:.8rem;opacity:.88}
+.hbtn{background:none;border:1.5px solid currentColor;border-radius:99px;padding:6px 14px;font-size:.85rem;font-weight:600;min-height:38px;color:inherit}
+/* Navegación */
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+nav.tabs .wrap{display:flex;padding-left:4px;padding-right:4px}
+nav.tabs button{flex:1;min-width:0;background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 1px 7px;font-size:.66rem;letter-spacing:-.01em;font-weight:600;color:var(--muted);min-height:58px}
+nav.tabs button svg{width:24px;height:24px}
+nav.tabs button[aria-current="page"]{color:var(--accent)}
+nav.tabs button[aria-current="page"] svg{stroke-width:2.4}
+@media (min-width:760px){
+  body{padding-bottom:24px}
+  nav.tabs{position:sticky;top:0;bottom:auto;border-top:0;border-bottom:1px solid var(--line)}
+  nav.tabs button{flex-direction:row;justify-content:center;gap:8px;font-size:.9rem;min-height:50px}
+  nav.tabs button svg{width:20px;height:20px}
+}
+main{padding-top:16px}
+section.view{animation:fade .15s ease}
+@keyframes fade{from{opacity:.4}to{opacity:1}}
+/* Elementos comunes */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;margin:12px 0}
+.muted{color:var(--muted)}
+.small{font-size:.86rem}
+.lead{color:var(--muted);margin:0 0 10px}
+.search{position:relative}
+.search input{width:100%;font:inherit;font-size:1.05rem;padding:12px 14px 12px 42px;border:1.5px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);min-height:50px}
+.search input:focus,.f input:focus,.f select:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:transparent}
+.search svg{position:absolute;left:13px;top:50%;transform:translateY(-50%);width:20px;height:20px;color:var(--muted)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:10px 0 4px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1.5px solid var(--line);background:var(--surface);border-radius:99px;padding:6px 13px;font-size:.85rem;font-weight:600;white-space:nowrap;min-height:38px;color:var(--ink)}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.ghead{font-size:.75rem;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:700;margin:18px 2px 6px}
+.dlist{display:grid;gap:8px;grid-template-columns:minmax(0,1fr)}
+@media (min-width:760px){.dlist{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.ditem{min-width:0;display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:11px 14px;min-height:60px}
+.ditem:hover{border-color:var(--accent)}
+.ditem .dn{font-weight:700}
+.ditem .ds{font-size:.82rem;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ditem .dmain{flex:1;min-width:0}
+.ditem .chev{color:var(--muted);flex:none}
+.tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:4px}
+.tag{display:inline-flex;align-items:center;gap:4px;font-size:.72rem;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--surface2);color:var(--muted);border:1px solid var(--line);line-height:1.5}
+.tag.bad{background:var(--bad-bg);color:var(--bad);border-color:transparent}
+.tag.warn{background:var(--warn-bg);color:var(--warn);border-color:transparent}
+.tag.info{background:var(--info-bg);color:var(--info);border-color:transparent}
+.tag.ok{background:var(--ok-bg);color:var(--ok);border-color:transparent}
+.tag.vaso{background:var(--vaso-bg);color:var(--vaso);border-color:transparent}
+.empty{text-align:center;color:var(--muted);padding:30px 10px}
+/* Ficha */
+.back{display:inline-flex;align-items:center;gap:4px;background:none;border:0;color:var(--accent);font-weight:600;padding:6px 0;min-height:40px}
+.fhead{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
+.fhead h2{font-size:1.5rem}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;background:var(--accent);color:var(--accent-ink);border:0;border-radius:10px;padding:10px 16px;font-weight:700;min-height:44px;text-decoration:none}
+.btn.sec{background:var(--surface);color:var(--accent);border:1.5px solid var(--accent)}
+.sec-t{display:flex;align-items:center;gap:8px;font-size:.78rem;text-transform:uppercase;letter-spacing:.07em;color:var(--accent);font-weight:800;margin-bottom:6px}
+.alert{border-radius:12px;padding:10px 14px;margin:10px 0;font-size:.92rem;border-left:4px solid}
+.alert.bad{background:var(--bad-bg);border-color:var(--bad)}
+.alert.warn{background:var(--warn-bg);border-color:var(--warn)}
+.alert.info{background:var(--info-bg);border-color:var(--info)}
+.alert.ok{background:var(--ok-bg);border-color:var(--ok)}
+.alert b:first-child{display:block}
+.tbl{width:100%;border-collapse:collapse;font-size:.9rem}
+.tbl th,.tbl td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+.tbl th{font-size:.74rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.tbl .std td{font-weight:600}
+.tbl .num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.tscroll{overflow-x:auto;margin:0 -4px;padding:0 4px}
+.kv{display:grid;grid-template-columns:max-content 1fr;gap:4px 14px;font-size:.93rem}
+.kv dt{color:var(--muted);font-weight:600}
+.kv dd{margin:0}
+@media (max-width:480px){.kv{grid-template-columns:1fr}.kv dd{margin-bottom:6px}}
+.clist{display:flex;flex-wrap:wrap;gap:6px}
+/* Formularios */
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px}
+.fgrid .full{grid-column:1/-1}
+@media (max-width:420px){.fgrid.r2{grid-template-columns:1fr}}
+.f{display:block;font-size:.78rem;font-weight:700;color:var(--muted)}
+.f input,.f select{display:block;width:100%;margin-top:4px;font:inherit;font-size:1.05rem;font-weight:500;color:var(--ink);background:var(--surface2);border:1.5px solid var(--line);border-radius:10px;padding:9px 10px;min-height:48px}
+.f .hint{font-weight:500;margin-top:3px;font-size:.78rem}
+.seg{display:flex;background:var(--surface2);border:1.5px solid var(--line);border-radius:12px;padding:3px;gap:3px}
+.seg button{flex:1;border:0;background:none;border-radius:9px;padding:9px 6px;font-weight:700;font-size:.9rem;color:var(--muted);min-height:42px}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--accent);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.result{background:var(--accent-soft);border-radius:var(--radius);padding:16px;margin-top:14px;text-align:center}
+.result .big{font-size:2.4rem;font-weight:800;color:var(--accent);line-height:1.1;font-variant-numeric:tabular-nums}
+.result .big small{font-size:1.1rem;font-weight:700}
+.result .sub{font-size:.88rem;color:var(--muted);margin-top:6px}
+.conc{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;background:var(--surface2);border:1px dashed var(--line);border-radius:10px;padding:8px 12px;font-size:.9rem;margin-top:10px}
+.conc b{font-variant-numeric:tabular-nums}
+details.acc{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);margin:10px 0}
+details.acc>summary{list-style:none;cursor:pointer;padding:14px 16px;font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:52px}
+details.acc>summary::-webkit-details-marker{display:none}
+details.acc>summary::after{content:"";width:9px;height:9px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);transition:transform .15s;flex:none;margin-right:4px}
+details.acc[open]>summary::after{transform:rotate(-135deg)}
+details.acc>.in{padding:0 16px 14px}
+/* Vías */
+.lumens{display:grid;gap:10px}
+@media (min-width:640px){.lumens{grid-template-columns:1fr 1fr}}
+.lumen{border:1.5px solid var(--line);border-radius:12px;padding:12px;background:var(--surface)}
+.lumen.free{border-style:dashed;background:var(--surface2)}
+.lumen.isvaso{border-color:var(--vaso)}
+.lumen .lh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+.lumen .lh b{font-size:1rem}
+.lumen ul{padding-left:1.1em;margin:0}
+.picker{max-height:330px;overflow:auto;border:1px solid var(--line);border-radius:12px;background:var(--surface2);padding:6px}
+.pick{display:flex;align-items:center;gap:10px;padding:8px;border-radius:8px;min-height:44px;cursor:pointer}
+.pick:hover{background:var(--surface)}
+.pick input{width:20px;height:20px;accent-color:var(--accent);flex:none}
+.pick span{flex:1}
+.cvc-svg{width:100%;height:auto;display:block;margin:6px 0}
+.rule{display:flex;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.rule:first-of-type{border-top:0}
+.rule .n{flex:none;width:28px;height:28px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font-weight:800;font-size:.85rem}
+/* Compatibilidad */
+.cres{border-radius:var(--radius);padding:16px;margin-top:14px;display:flex;gap:14px;align-items:flex-start}
+.cres .ic{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:1.4rem;font-weight:900}
+.cres.C{background:var(--ok-bg)} .cres.C .ic{background:var(--ok);color:var(--surface)}
+.cres.I{background:var(--bad-bg)} .cres.I .ic{background:var(--bad);color:var(--surface)}
+.cres.V{background:var(--warn-bg)} .cres.V .ic{background:var(--warn);color:var(--surface)}
+.cres.X{background:var(--info-bg)} .cres.X .ic{background:var(--info);color:var(--surface)}
+.cres h3{font-size:1.1rem;margin-bottom:2px}
+/* Técnicas y fuentes */
+.src{font-size:.78rem;color:var(--muted);border-top:1px dashed var(--line);margin-top:10px;padding-top:8px}
+.src a{color:var(--muted)}
+.mini{background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0}
+.mini .result{margin-top:10px;padding:12px}
+.mini .result .big{font-size:1.8rem}
+.tgt{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+.tgt div{background:var(--surface2);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.tgt b{display:block;font-size:1.15rem;color:var(--accent);font-variant-numeric:tabular-nums}
+.tgt span{font-size:.78rem;color:var(--muted)}
+.fsrc{display:flex;gap:8px;align-items:flex-start;font-size:.82rem;color:var(--muted);margin:6px 0 0}
+.fsrc.ok{color:var(--ok)}
+/* Aviso */
+dialog{border:0;border-radius:18px;padding:0;max-width:520px;width:calc(100% - 32px);background:var(--surface);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(5,20,25,.55)}
+dialog .dc{padding:22px}
+dialog h2{display:flex;align-items:center;gap:8px}
+footer.foot{text-align:center;color:var(--muted);font-size:.78rem;padding:24px 0 8px}
+@media print{nav.tabs,header.top .hbtn,.back,.noprint{display:none!important}body{background:#fff;padding:0}.card,details.acc{break-inside:avoid}}
+</style>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div class="brand">
+      <h1><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 13h4l2.5-6 3.5 11 2.5-7 1.5 2H22"/></svg>Asistente UCI</h1>
+      <p>Apoyo para enfermería de cuidados intensivos</p>
+    </div>
+    <button class="hbtn" id="btnAviso" type="button">Aviso</button>
+  </div>
+</header>
+
+<nav class="tabs" aria-label="Secciones">
+  <div class="wrap">
+    <button type="button" data-go="farmacos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 20.5 3.5 13.5a4.95 4.95 0 1 1 7-7l7 7a4.95 4.95 0 1 1-7 7Z"/><path d="m8.5 8.5 7 7"/></svg>Fármacos</button>
+    <button type="button" data-go="calc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15v3M8 18h.01M12 18h.01"/></svg>Calcular</button>
+    <button type="button" data-go="vias"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v5a4 4 0 0 0 4 4h12"/><path d="M8 4v3a2 2 0 0 0 2 2h2"/><path d="M12 4v1"/><path d="m17 10 3 3-3 3"/></svg>Vías</button>
+    <button type="button" data-go="tec"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M6 11h2.5l1.5-3 2 5 1.5-3H18"/><path d="M9 20h6M12 16v4"/></svg>Técnicas</button>
+    <button type="button" data-go="compat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/></svg>Compatib.</button>
+    <button type="button" data-go="guia"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>Guía</button>
+  </div>
+</nav>
+
+<main class="wrap">
+
+<!-- ======================= FÁRMACOS ======================= -->
+<section class="view" id="v-farmacos" hidden>
+  <div class="search">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input id="q" type="search" placeholder="Buscar fármaco o nombre comercial…" autocomplete="off" aria-label="Buscar fármaco">
+  </div>
+  <div class="chips" id="gchips" role="group" aria-label="Filtrar por grupo"></div>
+  <div id="dlist"></div>
+</section>
+
+<!-- ======================= FICHA ======================= -->
+<section class="view" id="v-ficha" hidden></section>
+
+<!-- ======================= CALCULADORA ======================= -->
+<section class="view" id="v-calc" hidden>
+  <h2>Calculadora de perfusiones</h2>
+  <p class="lead">Pasa de dosis a ml/h y al revés. Comprueba siempre la dilución real de la jeringa o bolsa.</p>
+  <div class="card">
+    <div class="fgrid">
+      <label class="f full">Fármaco
+        <select id="cDrug"></select>
+      </label>
+      <label class="f full">Dilución
+        <select id="cDil"></select>
+      </label>
+      <div class="full fgrid" id="cCustom" hidden>
+        <label class="f">Cantidad
+          <input id="cAmt" type="number" inputmode="decimal" min="0" step="any">
+        </label>
+        <label class="f">Unidad
+          <select id="cAmtU"><option>mg</option><option>mcg</option><option>g</option><option>UI</option><option>mEq</option></select>
+        </label>
+        <label class="f full">Volumen final (ml)
+          <input id="cVol" type="number" inputmode="decimal" min="0" step="any">
+        </label>
+      </div>
+      <div class="full" id="cConc"></div>
+      <label class="f" id="cWrapKg">Peso (kg)
+        <input id="cKg" type="number" inputmode="decimal" min="0" step="any" placeholder="kg">
+      </label>
+      <label class="f">Unidad de dosis
+        <select id="cUnit"></select>
+      </label>
+      <div class="full seg" role="group" aria-label="Sentido del cálculo">
+        <button type="button" id="mD2R" aria-pressed="true">Dosis → ml/h</button>
+        <button type="button" id="mR2D" aria-pressed="false">ml/h → dosis</button>
+      </div>
+      <label class="f full"><span id="cValLbl">Dosis</span>
+        <input id="cVal" type="number" inputmode="decimal" min="0" step="any">
+      </label>
+    </div>
+    <div id="cOut"></div>
+  </div>
+  <div id="cTable"></div>
+
+  <h2 style="margin-top:26px">Otras calculadoras</h2>
+  <details class="acc">
+    <summary>Ritmo de una infusión intermitente (ml/h)</summary>
+    <div class="in">
+      <p class="small muted">Ej.: un antibiótico de 100 ml a pasar en 30 min.</p>
+      <div class="fgrid r2">
+        <label class="f">Volumen (ml)<input id="iVol" type="number" inputmode="decimal" min="0" step="any" value="100"></label>
+        <label class="f">Tiempo (min)<input id="iMin" type="number" inputmode="decimal" min="0" step="any" value="30"></label>
+      </div>
+      <div class="result" id="iOut"></div>
+    </div>
+  </details>
+  <details class="acc">
+    <summary>Gotas por minuto (sin bomba)</summary>
+    <div class="in">
+      <div class="fgrid">
+        <label class="f">Volumen (ml)<input id="gVol" type="number" inputmode="decimal" min="0" step="any" value="500"></label>
+        <label class="f">Tiempo (h)<input id="gH" type="number" inputmode="decimal" min="0" step="any" value="8"></label>
+        <label class="f full">Tipo de equipo
+          <select id="gF"><option value="20">Normogotero (20 gotas = 1 ml)</option><option value="60">Microgotero (60 microgotas = 1 ml)</option></select>
+        </label>
+      </div>
+      <div class="result" id="gOut"></div>
+    </div>
+  </details>
+  <details class="acc">
+    <summary>Bolo por peso (mg/kg → ml)</summary>
+    <div class="in">
+      <div class="fgrid">
+        <label class="f">Dosis (mg/kg)<input id="bDose" type="number" inputmode="decimal" min="0" step="any"></label>
+        <label class="f">Peso (kg)<input id="bKg" type="number" inputmode="decimal" min="0" step="any"></label>
+        <label class="f full">Concentración (mg/ml)<input id="bConc" type="number" inputmode="decimal" min="0" step="any"></label>
+      </div>
+      <div class="result" id="bOut"></div>
+    </div>
+  </details>
+</section>
+
+<!-- ======================= VÍAS ======================= -->
+<section class="view" id="v-vias" hidden>
+  <h2>Vías y luces</h2>
+  <p class="lead">Qué va por cada luz, qué puede ir por periférica y cómo repartir las perfusiones de tu paciente.</p>
+
+  <div class="card">
+    <div class="sec-t">Planificador de luces</div>
+    <p class="small muted" style="margin-top:0">Marca las perfusiones del paciente y el acceso que tiene. Te propone un reparto según compatibilidades y reglas habituales.</p>
+    <div class="fgrid">
+      <label class="f">Catéter central
+        <select id="pLuces">
+          <option value="0">Sin vía central</option>
+          <option value="1">1 luz</option><option value="2">2 luces</option>
+          <option value="3" selected>3 luces</option><option value="4">4 luces</option><option value="5">5 luces</option>
+        </select>
+      </label>
+      <label class="f">Vías periféricas
+        <select id="pPer"><option>0</option><option selected>1</option><option>2</option><option>3</option></select>
+      </label>
+    </div>
+    <div class="search" style="margin-top:12px">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="pQ" type="search" placeholder="Filtrar perfusiones…" autocomplete="off" aria-label="Filtrar perfusiones">
+    </div>
+    <div class="picker" id="pPick" style="margin-top:8px"></div>
+    <div class="clist" id="pSel" style="margin-top:10px"></div>
+    <div id="pOut"></div>
+  </div>
+
+  <details class="acc" open>
+    <summary>Luces del catéter venoso central (CVC)</summary>
+    <div class="in">
+      <svg class="cvc-svg" viewBox="0 0 640 170" role="img" aria-label="Esquema de un CVC de 3 luces: proximal, medial y distal en la punta">
+        <defs><marker id="ah" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--muted)"/></marker></defs>
+        <text x="560" y="18" font-size="12" fill="var(--muted)" text-anchor="middle">hacia el corazón →</text>
+        <rect x="60" y="78" width="520" height="16" rx="8" fill="var(--surface2)" stroke="var(--muted)" stroke-width="1.5"/>
+        <rect x="18" y="70" width="44" height="32" rx="6" fill="var(--line)" stroke="var(--muted)" stroke-width="1.5"/>
+        <circle cx="300" cy="78" r="5" fill="var(--info)"/>
+        <circle cx="430" cy="78" r="5" fill="var(--warn)"/>
+        <circle cx="580" cy="86" r="6" fill="var(--bad)"/>
+        <line x1="300" y1="62" x2="300" y2="72" stroke="var(--muted)" marker-end="url(#ah)"/>
+        <line x1="430" y1="62" x2="430" y2="72" stroke="var(--muted)" marker-end="url(#ah)"/>
+        <line x1="580" y1="62" x2="580" y2="78" stroke="var(--muted)" marker-end="url(#ah)"/>
+        <text x="300" y="44" font-size="14" font-weight="700" fill="var(--info)" text-anchor="middle">Proximal</text>
+        <text x="300" y="58" font-size="11" fill="var(--muted)" text-anchor="middle">más lejos de la punta</text>
+        <text x="430" y="44" font-size="14" font-weight="700" fill="var(--warn)" text-anchor="middle">Medial</text>
+        <text x="430" y="58" font-size="11" fill="var(--muted)" text-anchor="middle">en medio</text>
+        <text x="580" y="44" font-size="14" font-weight="700" fill="var(--bad)" text-anchor="middle">Distal</text>
+        <text x="580" y="58" font-size="11" fill="var(--muted)" text-anchor="middle">en la punta</text>
+        <text x="300" y="124" font-size="12" fill="var(--ink)" text-anchor="middle">Extracciones · bolos</text>
+        <text x="300" y="140" font-size="12" fill="var(--ink)" text-anchor="middle">medicación intermitente</text>
+        <text x="430" y="124" font-size="12" fill="var(--ink)" text-anchor="middle">NPT (exclusiva)</text>
+        <text x="430" y="140" font-size="12" fill="var(--ink)" text-anchor="middle">o vasoactivos si no hay NPT</text>
+        <text x="572" y="124" font-size="12" fill="var(--ink)" text-anchor="middle">PVC · volumen · sangre</text>
+        <text x="572" y="140" font-size="12" fill="var(--ink)" text-anchor="middle">luz de mayor calibre</text>
+        <text x="40" y="124" font-size="11" fill="var(--muted)" text-anchor="middle">conectores</text>
+      </svg>
+      <div class="tscroll">
+      <table class="tbl">
+        <thead><tr><th>Luz</th><th>Calibre habitual (CVC 7 Fr)</th><th>Uso recomendado</th></tr></thead>
+        <tbody>
+          <tr><td><b>Distal</b></td><td>16 G (la más gruesa)</td><td>Medición de PVC, reposición rápida de volumen, hemoderivados, soluciones viscosas, sueroterapia con medicación compatible.</td></tr>
+          <tr><td><b>Medial</b></td><td>18 G</td><td>Nutrición parenteral en exclusiva. Si no hay NPT: perfusión de vasoactivos.</td></tr>
+          <tr><td><b>Proximal</b></td><td>18 G</td><td>Extracción de muestras, bolos y medicación intermitente. Al salir «antes» que las demás, la sangre que se extrae no viene contaminada por lo que sale por medial y distal.</td></tr>
+          <tr><td><b>4.ª / 5.ª luz</b></td><td>18 G</td><td>Vasoactivos, sedoanalgesia u otras perfusiones que necesiten luz propia.</td></tr>
+        </tbody>
+      </table>
+      </div>
+      <div class="alert info small"><b>Colores y calibres</b>Dependen del fabricante (en muchos CVC la distal es marrón, la medial azul y la proximal blanca). Mira siempre el rótulo impreso en cada conector. El reparto exacto lo fija el protocolo de tu unidad.</div>
+    </div>
+  </details>
+
+  <details class="acc">
+    <summary>Reglas de oro con las luces</summary>
+    <div class="in" id="reglas"></div>
+  </details>
+
+  <details class="acc">
+    <summary>¿Puede ir por vía periférica?</summary>
+    <div class="in">
+      <p>Evita por periférica (y por línea media) lo que dañe la vena:</p>
+      <ul>
+        <li><b>Osmolaridad &gt; 900 mOsm/L</b>: nutrición parenteral total, bicarbonato 1 M, glucosa &gt; 10 %, ClK concentrado.</li>
+        <li><b>pH &lt; 5 o &gt; 9</b>: fenitoína, aciclovir, vancomicina concentrada.</li>
+        <li><b>Vesicantes</b> en perfusión continua: vasopresores, cloruro cálcico, amiodarona concentrada.</li>
+      </ul>
+      <div class="alert warn"><b>Vasopresores por periférica</b>Solo de forma temporal mientras se canaliza la central: vena gruesa del antebrazo o fosa antecubital (nunca mano ni muñeca), catéter ≥ 20 G, comprobar reflujo antes de iniciar, revisar el punto cada hora y tener a mano el protocolo de extravasación.</div>
+      <p class="small muted">Revisa el punto de inserción en cada turno con una escala de flebitis (p. ej., Maddox o VIP).</p>
+      <div class="sec-t" style="margin-top:12px">En la app, cada fármaco indica:</div>
+      <div class="clist"><span class="tag bad">Vía central</span><span class="tag warn">Central preferente</span><span class="tag ok">Periférica válida</span></div>
+    </div>
+  </details>
+
+  <details class="acc">
+    <summary>Tipos de acceso vascular</summary>
+    <div class="in" id="accesos"></div>
+  </details>
+</section>
+
+<!-- ======================= TÉCNICAS ======================= -->
+<section class="view" id="v-tec" hidden>
+  <h2>Técnicas</h2>
+  <p class="lead">Ventilación mecánica, terapias continuas de reemplazo renal, presión intracraneal y cuidado de catéteres. Cada apartado indica su fuente oficial.</p>
+
+  <details class="acc">
+    <summary>Ventilación mecánica protectora</summary>
+    <div class="in">
+      <div class="tgt">
+        <div><b>4–8 ml/kg</b><span>Volumen corriente por peso PREDICHO (no el real)</span></div>
+        <div><b>≤ 30 cmH₂O</b><span>Presión meseta usada en los ensayos de ventilación protectora</span></div>
+      </div>
+      <div class="mini">
+        <div class="sec-t">Peso predicho y volumen corriente</div>
+        <div class="fgrid">
+          <label class="f">Sexo<select id="vSex"><option value="h">Hombre</option><option value="m">Mujer</option></select></label>
+          <label class="f">Talla (cm)<input id="vTalla" type="number" inputmode="decimal" min="0" step="any"></label>
+        </div>
+        <div class="result" id="vOut"></div>
+        <p class="small muted" style="margin-bottom:0">Fórmula ARDSNet: hombre 50 + 0,91 × (talla − 152,4); mujer 45,5 + 0,91 × (talla − 152,4).</p>
+      </div>
+      <h3>Lo que recomienda la guía europea (ESICM 2023) en el SDRA</h3>
+      <ul>
+        <li><b>Volumen corriente bajo</b> (4–8 ml/kg de peso predicho) para reducir mortalidad. Recomendación fuerte.</li>
+        <li><b>Decúbito prono</b> si PaO₂/FiO₂ &lt; 150 mmHg con PEEP ≥ 5 cmH₂O pese a optimizar el respirador: empezar pronto tras la intubación y en sesiones largas de <b>16 horas seguidas o más</b>. Recomendación fuerte.</li>
+        <li>En contra de <b>maniobras de reclutamiento</b> prolongadas (≥ 35 cmH₂O durante ≥ 1 min). Recomendación fuerte. Tampoco de forma rutinaria las breves.</li>
+        <li>En contra de la <b>perfusión rutinaria de relajantes</b> musculares en el SDRA moderado-grave no COVID. Recomendación fuerte.</li>
+        <li>No se pronuncia sobre PEEP alta frente a baja: sigue la pauta médica.</li>
+        <li>ECMO en el SDRA grave seleccionado, en un centro ECMO.</li>
+      </ul>
+      <h3>Cuidados de enfermería en el prono</h3>
+      <ul>
+        <li>Giro en equipo (mínimo 4–5 personas) con una persona dedicada a la vía aérea; asegura antes tubo, vías y drenajes.</li>
+        <li>Protege ojos, cara, mamas, genitales, rodillas y crestas ilíacas; cambia la posición de la cabeza y brazos (posición de nadador) cada 2–4 h.</li>
+        <li>Coloca los electrodos del ECG en la espalda y comprueba la nutrición enteral (riesgo de vómito).</li>
+        <li class="muted">Cuidados de práctica habitual: sigue el protocolo de prono de tu unidad.</li>
+      </ul>
+      <h3>Neumonía Zero: 10 medidas obligatorias</h3>
+      <ol>
+        <li>Cabecera de la cama por encima de 30°, salvo contraindicación.</li>
+        <li>Higiene de manos estricta antes y después de manipular la vía aérea y guantes estériles de un solo uso.</li>
+        <li>Formación del personal en el manejo de la vía aérea.</li>
+        <li>Favorecer la extubación segura para reducir el tiempo de ventilación (protocolos de destete y de sedación mínima).</li>
+        <li>Control continuo de la presión del neumotaponamiento: <b>entre 20 y 30 cmH₂O</b> (&lt; 20 microaspiraciones; &gt; 30 lesión de la tráquea).</li>
+        <li>Tubos con aspiración continua de secreciones subglóticas; comprobar su funcionamiento cada 8 h.</li>
+        <li>No cambiar de forma programada las tubuladuras ni los intercambiadores de calor-humedad (si se cambian, nunca antes de 7 días).</li>
+        <li>Antibiótico en las 24 h siguientes a la intubación en pacientes con disminución de consciencia previa (según prescripción).</li>
+        <li>Higiene de la boca con <b>clorhexidina 0,12–0,2 %</b> cada 6–8 h, comprobando antes que el neumotaponamiento está por encima de 20 cmH₂O.</li>
+        <li>Descontaminación digestiva selectiva (según prescripción).</li>
+      </ol>
+      <p class="src">Fuentes: <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10354163/" target="_blank" rel="noopener">Grasselli G, et al. ESICM guidelines on ARDS. Intensive Care Med 2023;49:727-59</a> · <a href="https://seguridaddelpaciente.sanidad.gob.es/proyectos/financiacionEstudios/colaboracionSSCC/semicyuc/docs/PROTOCOLO_NZ_V4_2.pdf" target="_blank" rel="noopener">Protocolo Neumonía Zero, SEMICYUC-SEEIUC / Ministerio de Sanidad, actualización dic. 2021 (v1.2)</a>.</p>
+    </div>
+  </details>
+
+  <details class="acc">
+    <summary>Técnicas continuas de reemplazo renal (TCRR)</summary>
+    <div class="in">
+      <dl class="kv">
+        <dt>SCUF</dt><dd>Ultrafiltración lenta: solo quita líquido.</dd>
+        <dt>HFVVC (CVVH)</dt><dd>Hemofiltración: depura por convección (líquido de reposición pre y/o posfiltro).</dd>
+        <dt>HDVVC (CVVHD)</dt><dd>Hemodiálisis: depura por difusión (líquido de diálisis).</dd>
+        <dt>HDFVVC (CVVHDF)</dt><dd>Hemodiafiltración: combina ambas.</dd>
+      </dl>
+      <div class="tgt" style="margin-top:12px">
+        <div><b>20–25 ml/kg/h</b><span>Dosis de efluente REALMENTE entregada (KDIGO 1A). Suele hacer falta prescribir algo más por las paradas.</span></div>
+        <div><b>&lt; 25 %</b><span>Fracción de filtración para alargar la vida del filtro</span></div>
+      </div>
+      <div class="mini">
+        <div class="sec-t">Dosis de efluente y fracción de filtración</div>
+        <div class="fgrid">
+          <label class="f">Peso (kg)<input id="rKg" type="number" inputmode="decimal" min="0" step="any"></label>
+          <label class="f">Flujo de sangre (ml/min)<input id="rQb" type="number" inputmode="decimal" min="0" step="any" value="150"></label>
+          <label class="f">Reposición prefiltro (ml/h)<input id="rPre" type="number" inputmode="decimal" min="0" step="any" value="0"></label>
+          <label class="f">Reposición posfiltro (ml/h)<input id="rPost" type="number" inputmode="decimal" min="0" step="any" value="0"></label>
+          <label class="f">Líquido de diálisis (ml/h)<input id="rDial" type="number" inputmode="decimal" min="0" step="any" value="0"></label>
+          <label class="f">Extracción neta (ml/h)<input id="rNet" type="number" inputmode="decimal" min="0" step="any" value="0"></label>
+          <label class="f full">Hematocrito (%)<input id="rHto" type="number" inputmode="decimal" min="0" max="80" step="any" value="30"></label>
+        </div>
+        <div class="result" id="rOut"></div>
+        <p class="small muted" style="margin-bottom:0">Efluente = pre + pos + diálisis + extracción neta. FF = (pos + extracción neta) ÷ (flujo plasmático + pre). Con citrato (solución prefiltro), cuenta el citrato como reposición prefiltro si así lo indica tu monitor.</p>
+      </div>
+      <h3>Anticoagulación regional con citrato</h3>
+      <p>KDIGO la sugiere como primera opción en TCRR si no hay contraindicación (la principal: insuficiencia hepática grave).</p>
+      <div class="tgt">
+        <div><b>0,25–0,35</b><span>Calcio iónico POSFILTRO (mmol/L). Alto: subir citrato.</span></div>
+        <div><b>1–1,3</b><span>Calcio iónico SISTÉMICO (mmol/L). Bajo: subir la reposición de calcio.</span></div>
+        <div><b>&lt; 2,5</b><span>Cociente calcio total / iónico. Más alto: acumulación de citrato.</span></div>
+        <div><b>cada 6 h</b><span>Gasometría al inicio (pH, bicarbonato, calcio iónico). Iones completos cada 24 h.</span></div>
+      </div>
+      <ul>
+        <li>No cambies citrato ni calcio con una gasometría extraída antes de 6 h desde el último ajuste.</li>
+        <li>La complicación más frecuente es la alcalosis metabólica (1 mmol de citrato da 3 de bicarbonato).</li>
+        <li>Línea roja (arterial) al citrato y azul (venosa) de retorno al calcio. No intercambies las luces salvo que no haya otra opción (más recirculación y entrada de calcio al circuito).</li>
+        <li>Purga el set con SF sin heparina.</li>
+      </ul>
+      <h3>Heparina</h3>
+      <p>Bolo 10–30 UI/kg y perfusión 3–20 UI/kg/h; objetivo TTPa 1,5–2,5 veces el control o TCA 140–180 s. Bolo a la mitad u omitido si hay riesgo de sangrado. No usar en el circuito si el paciente ya está anticoagulado.</p>
+      <h3>Cuidados de enfermería</h3>
+      <ul>
+        <li>El catéter de diálisis es solo para la técnica: ni medicación ni extracciones.</li>
+        <li>Balance horario de entradas y salidas; vigila temperatura (el circuito enfría) e iones.</li>
+        <li>Prevención de la coagulación: buen purgado (sin aire en el filtro), reposición prefiltro, flujo de sangre adecuado, FF &lt; 25 %, evitar paradas. Cada circuito coagulado pierde unos 200 ml de sangre.</li>
+        <li>La duración máxima del set la fija el fabricante en sus instrucciones de uso (en los monitores Prisma/Prismaflex, 72 h). Compruébala en el manual de tu equipo.</li>
+        <li>Alarmas de presión (acceso, retorno, transmembrana): revisa acodamientos, posición del paciente y del catéter antes de tocar el monitor.</li>
+      </ul>
+      <p class="src">Fuentes: KDIGO Clinical Practice Guideline for Acute Kidney Injury, 2012 (recomendaciones 5.3.2.2 y 5.8.4) · <a href="https://www.elsevier.es/es-revista-enfermeria-intensiva-142-articulo-anticoagulacion-del-circuito-tecnicas-continuas-S1130239922000335" target="_blank" rel="noopener">Mateos-Dávila A, et al. Anticoagulación en circuitos de TCRR. Enferm Intensiva 2022;33(S2):S17-27</a> · Manual de operador Prisma (duración del set).</p>
+    </div>
+  </details>
+
+  <details class="acc">
+    <summary>Presión intracraneal y neuromonitorización</summary>
+    <div class="in">
+      <div class="tgt">
+        <div><b>&gt; 22 mmHg</b><span>PIC a partir de la cual se escala el tratamiento</span></div>
+        <div><b>≥ 60 mmHg</b><span>Presión de perfusión cerebral mínima (PPC = PAM − PIC)</span></div>
+      </div>
+      <div class="mini">
+        <div class="sec-t">Presión de perfusión cerebral</div>
+        <div class="fgrid">
+          <label class="f">PAM (mmHg)<input id="pPam" type="number" inputmode="decimal" min="0" step="any"></label>
+          <label class="f">PIC (mmHg)<input id="pPic" type="number" inputmode="decimal" min="0" step="any"></label>
+        </div>
+        <div class="result" id="pccOut"></div>
+      </div>
+      <h3>Escalones de tratamiento (consenso SIBICC, TCE grave con monitor de PIC)</h3>
+      <dl class="kv">
+        <dt>Nivel 0</dt><dd>Base para todos: analgesia y sedación para confort y tolerancia al respirador, evitar fiebre (&gt; 38 °C), PPC ≥ 60 mmHg, cabecera elevada y control de CO₂ y SpO₂.</dd>
+        <dt>Nivel 1</dt><dd>Más sedoanalgesia, salino hipertónico o manitol en bolo, drenaje de LCR por ventriculostomía, valorar EEG.</dd>
+        <dt>Nivel 2</dt><dd>Prueba de relajación muscular, hiperventilación leve (PaCO₂ 32–35 mmHg), prueba de subida de la PAM.</dd>
+        <dt>Nivel 3</dt><dd>Barbitúricos a dosis altas, hipotermia leve (35–36 °C), craniectomía descompresiva.</dd>
+      </dl>
+      <div class="alert warn small"><b>Lo que NO se recomienda de rutina (SIBICC)</b>Manitol en perfusión continua, hiperosmolares pautados cada 4–6 h, drenaje lumbar, furosemida, corticoides, hipotermia &lt; 35 °C, propofol a dosis altas para salva-supresión, PaCO₂ &lt; 30 mmHg, PPC &gt; 90 mmHg.</div>
+      <h3>Cuidados de enfermería</h3>
+      <ul>
+        <li>Cabeza alineada con el cuerpo, sin compresión del cuello (collarín o cinta del tubo apretados dificultan el retorno venoso).</li>
+        <li>Agrupa las manipulaciones y aspira solo lo necesario: la aspiración, la tos y el dolor suben la PIC.</li>
+        <li>Drenaje ventricular externo: nivela el cero a la altura del conducto auditivo externo (trago) y CIERRA el drenaje antes de mover, incorporar o trasladar al paciente; ábrelo al terminar. Registra el débito y el aspecto del LCR.</li>
+        <li>Pupilas y nivel de conciencia según pauta; avisa de cualquier cambio.</li>
+        <li class="muted">Cuidados de práctica habitual: sigue el protocolo de neurocríticos de tu unidad.</li>
+      </ul>
+      <p class="src">Fuente: <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC6863785/" target="_blank" rel="noopener">Hawryluk GWJ, et al. SIBICC algorithm for severe TBI with ICP monitoring. Intensive Care Med 2019;45:1783-94</a> (umbrales de PIC y PPC tomados de la Brain Trauma Foundation, 4.ª ed.).</p>
+    </div>
+  </details>
+
+  <details class="acc">
+    <summary>Catéteres: Bacteriemia Zero</summary>
+    <div class="in">
+      <h3>6 medidas obligatorias</h3>
+      <ol>
+        <li>Higiene de manos antes y después de palpar el punto de inserción y de insertar, cambiar, acceder, reparar o curar el catéter. Los guantes no eximen.</li>
+        <li>Desinfección de la piel con <b>clorhexidina alcohólica 0,5–2 %</b> (alcohol de 70°) y dejar secar por completo antes de insertar.</li>
+        <li>Máximas barreras en la inserción del CVC: gorro, mascarilla, bata y guantes estériles y paño grande.</li>
+        <li>Preferencia por la subclavia cuando no es posible un acceso periférico.</li>
+        <li>Valorar al menos una vez al día la necesidad de cada catéter y retirar los innecesarios.</li>
+        <li>Manejo higiénico: mínimas manipulaciones y desinfección de los puntos de inyección con alcohol isopropílico de 70° antes de acceder.</li>
+      </ol>
+      <h3>Cambio de sistemas</h3>
+      <div class="tgt">
+        <div><b>96 h – 7 días</b><span>Equipos de infusión, alargaderas y conectores en uso continuo (o antes si están sucios o se desconectan)</span></div>
+        <div><b>24 h</b><span>Equipos de nutrición parenteral</span></div>
+        <div><b>6–12 h</b><span>Equipos de emulsiones lipídicas (propofol: 12 h según su ficha)</span></div>
+        <div><b>Cada unidad</b><span>Hemoderivados: no reutilizar el equipo con una bolsa nueva</span></div>
+      </div>
+      <h3>«No hacer»</h3>
+      <ul>
+        <li>Profilaxis antibiótica para insertar el CVC.</li>
+        <li>Cambios rutinarios programados del CVC, por punción o con guía.</li>
+        <li>Pomadas antibióticas o antisépticas en el punto de inserción.</li>
+        <li>Dejar sin tapón un puerto que no se usa.</li>
+      </ul>
+      <p class="small muted">Medidas opcionales en unidades o pacientes de alto riesgo: catéteres impregnados, apósitos con clorhexidina, tapones antisépticos en conectores, higiene diaria con clorhexidina, inserción ecoguiada.</p>
+      <p class="src">Fuente: <a href="https://seguridaddelpaciente.sanidad.gob.es/proyectos/financiacionEstudios/colaboracionSSCC/semicyuc/docs/Protocolo_BZ_version_2022_REWDEF.pdf" target="_blank" rel="noopener">Protocolo Bacteriemia Zero, SEMICYUC-SEEIUC / Ministerio de Sanidad, actualización dic. 2021 (v1.0)</a>.</p>
+    </div>
+  </details>
+</section>
+
+<!-- ======================= COMPATIBILIDAD ======================= -->
+<section class="view" id="v-compat" hidden>
+  <h2>Compatibilidad en Y</h2>
+  <p class="lead">¿Pueden ir dos fármacos por la misma luz? Elige ambos.</p>
+  <div class="card">
+    <div class="fgrid r2">
+      <label class="f">Fármaco A<select id="xA"></select></label>
+      <label class="f">Fármaco B<select id="xB"></select></label>
+    </div>
+    <div id="xOut"></div>
+  </div>
+  <div id="xList"></div>
+  <div class="alert warn small"><b>Cómo se interpreta</b>Criterio conservador: solo se marca «compatible» con datos consistentes. Si no hay datos o son contradictorios, la respuesta es <b>no mezclar</b>. La compatibilidad depende de la concentración y del diluyente; ante la duda, consulta a Farmacia (Stabilis, Trissel's).</div>
+</section>
+
+<!-- ======================= GUÍA ======================= -->
+<section class="view" id="v-guia" hidden>
+  <h2>Guía rápida</h2>
+  <p class="lead">Lo básico para tus primeros días en la UCI.</p>
+  <div id="guia"></div>
+</section>
+
+<footer class="foot">Asistente UCI · herramienta de apoyo · versión 0.2<br>No sustituye la prescripción médica, los protocolos del centro ni la ficha técnica.</footer>
+</main>
+
+<dialog id="dlgAviso" aria-labelledby="avisoT">
+  <div class="dc">
+    <h2 id="avisoT">Antes de empezar</h2>
+    <p>Esta app es una <b>herramienta de apoyo</b> para enfermería de UCI. No sustituye la prescripción médica, los protocolos de tu unidad, la ficha técnica ni la consulta con Farmacia.</p>
+    <ul>
+      <li>Las diluciones estándar <b>varían entre hospitales</b>: usa siempre la de tu protocolo.</li>
+      <li>Comprueba cada cálculo antes de programar la bomba, y aplica el <b>doble chequeo</b> con los medicamentos de alto riesgo.</li>
+      <li>Si no hay datos de compatibilidad, la respuesta es <b>no mezclar</b>.</li>
+    </ul>
+    <div class="alert warn small"><b>Versión 0.2, pendiente de validación</b>El contenido debe ser revisado por la UCI y Farmacia de tu centro antes de usarse en la asistencia.</div>
+    <p class="small muted">La app no guarda datos de pacientes ni se conecta a internet.</p>
+    <form method="dialog" style="text-align:right;margin-top:14px"><button class="btn" value="ok">Entendido</button></form>
+  </div>
+</dialog>
+
+<script>
+/* =====================================================================
+   Asistente UCI · Base de datos de fármacos, compatibilidades y vías
+   ---------------------------------------------------------------------
+   ESTE ARCHIVO DEBE SER REVISADO Y VALIDADO POR EL SERVICIO (UCI +
+   FARMACIA) ANTES DE USAR LA APP EN LA ASISTENCIA. Las diluciones
+   estándar cambian entre hospitales: ajústalas al protocolo local.
+
+   Campos de cada fármaco:
+     id, n (nombre), alias (comerciales/sinónimos para el buscador),
+     g (grupo), riesgo (alto riesgo ISMP), tipo: perf | inter | abx | sol
+     pres[]   presentaciones
+     dil[]    diluciones { l: etiqueta, c: cantidad, u: mg|mcg|g|UI|mEq,
+              v: volumen final ml, d: diluyente, std: estándar }
+     dosis    { u: unidad de dosis, min, max (rango habitual), txt }
+     carga    texto de bolo / dosis de carga
+     via      central | central-pref | periferica
+     luz      vaso (luz de vasoactivos) | excl (exclusiva) | comp (compartible)
+     dlt, estab, flags[foto, nevera, noPVC, filtro], admin[], cuid[], incomp
+   ===================================================================== */
+"use strict";
+
+const GRUPOS = {
+  vaso:  "Vasoactivos e inotrópicos",
+  hta:   "Antiarrítmicos y antihipertensivos",
+  sed:   "Sedación y analgesia",
+  bnm:   "Relajantes neuromusculares",
+  elec:  "Electrolitos y bicarbonato",
+  neuro: "Neurología (antiepilépticos, nimodipino)",
+  dig:   "Digestivo, corticoides y antieméticos",
+  otros: "Insulina, heparina y otros",
+  antid: "Antídotos y reversores",
+  abx:   "Antimicrobianos",
+  sol:   "Nutrición, sangre y sueros",
+};
+
+const FARMACOS = [
+/* ============================ VASOACTIVOS ============================ */
+{
+  id: "noradrenalina", n: "Noradrenalina", alias: ["norepinefrina", "noradrenalina tartrato", "Norages"],
+  g: "vaso", riesgo: true, tipo: "perf",
+  pres: ["OJO: en España conviven DOS concentraciones. Mira siempre la ampolla:",
+         "0,5 mg/ml de base (B. Braun, Normon): ampolla de 10 ml = 5 mg de base (= 10 mg de tartrato); vial de 50 ml = 25 mg.",
+         "1 mg/ml de base (Aguettant, Kalceks): ampollas de 2, 4 y 8 ml (2, 4 y 8 mg de base).",
+         "Lista para usar (Altan): bolsa de 100 ml con 4 mg de base (40 mcg/ml).",
+         "1 mg de tartrato = 0,5 mg de base. Las dosis de la app están en noradrenalina BASE."],
+  dil: [
+    { l: "Simple", c: 10, u: "mg", v: 100, d: "SG5%" },
+    { l: "Doble", c: 20, u: "mg", v: 100, d: "SG5%", std: true },
+    { l: "Concentrada (restricción de volumen)", c: 40, u: "mg", v: 100, d: "SG5%" },
+    { l: "Jeringa 50 ml", c: 10, u: "mg", v: 50, d: "SG5%" },
+    { l: "Ficha técnica B. Braun", c: 4, u: "mg", v: 1000, d: "SG5%" },
+    { l: "Bolsa lista Altan", c: 4, u: "mg", v: 100, d: "lista para usar" },
+  ],
+  dosis: { u: "mcg/kg/min", min: 0.05, max: 0.5, txt: "Ficha técnica: inicio 0,1 mcg/kg/min, ajustando hasta 1 mcg/kg/min (en shock séptico, alrededor de 0,5). Objetivo habitual PAM ≥ 65 mmHg. Dosis altas = shock refractario: avisar al médico." },
+  via: "central", viaTxt: "Vía central. En urgencia puede iniciarse por periférica de forma temporal (vena gruesa proximal, calibre ≥ 20 G, vigilancia del punto cada hora) hasta canalizar la central.",
+  luz: "vaso", dlt: "SG5% (ficha técnica). Muchos centros aceptan también SF: sigue tu protocolo.",
+  estab: "24 h una vez diluida.", flags: ["foto"],
+  admin: ["Bomba de perfusión siempre; nunca en bolo.", "Rotula la luz y la línea («NORADRENALINA») cerca del paciente."],
+  cuid: [
+    "Luz exclusiva: no bolos, no extracciones, no lavados por esa luz (se empujaría un bolo de noradrenalina).",
+    "Cambio de jeringa/bolsa con técnica de relevo (doble bomba) para evitar caídas de PA (ver Guía).",
+    "Monitorización continua de PA (preferible invasiva), FC y diuresis.",
+    "Vigila perfusión distal (frialdad, cianosis de dedos) e isquemia.",
+    "Desecha la solución si está marrón, rosada o con precipitado.",
+    "Extravasación: parar, aspirar, no lavar, avisar; antídoto fentolamina (ver Guía).",
+  ],
+  incomp: "Soluciones alcalinas (bicarbonato), furosemida, fenitoína, pantoprazol.",
+},
+{
+  id: "adrenalina", n: "Adrenalina", alias: ["epinefrina"],
+  g: "vaso", riesgo: true, tipo: "perf",
+  pres: ["Ampolla 1 mg/1 ml (1:1.000)."],
+  dil: [
+    { l: "Estándar", c: 10, u: "mg", v: 100, d: "SG5%", std: true },
+    { l: "Jeringa 50 ml", c: 5, u: "mg", v: 50, d: "SG5%" },
+    { l: "Concentrada", c: 20, u: "mg", v: 100, d: "SG5%" },
+  ],
+  dosis: { u: "mcg/kg/min", min: 0.05, max: 0.5, txt: "0,05–0,5 mcg/kg/min, ajustar según respuesta. Dosis mayores en shock refractario." },
+  carga: "PCR: 1 mg IV en bolo cada 3–5 min. Anafilaxia: 0,5 mg IM (cara anterolateral del muslo).",
+  via: "central", viaTxt: "Vía central (periférica solo temporal y con vigilancia, como la noradrenalina).",
+  luz: "vaso", dlt: "SG5% (o SF según protocolo).", estab: "24 h diluida.", flags: ["foto"],
+  admin: ["Bomba de perfusión; no confundir ampollas 1 mg/ml con jeringas precargadas 1 mg/10 ml (1:10.000) de PCR."],
+  cuid: [
+    "Luz exclusiva, igual que la noradrenalina.",
+    "Taquicardia, arritmias, hiperglucemia e hiperlactatemia (efecto β, no siempre hipoperfusión).",
+    "Monitorización continua de ECG y PA.",
+  ],
+  incomp: "Bicarbonato y soluciones alcalinas, furosemida, fenitoína.",
+},
+{
+  id: "dobutamina", n: "Dobutamina", alias: ["Dobutrex"],
+  g: "vaso", riesgo: true, tipo: "perf",
+  pres: ["Vial 250 mg/20 ml (12,5 mg/ml)."],
+  dil: [
+    { l: "Estándar", c: 250, u: "mg", v: 250, d: "SG5% o SF", std: true },
+    { l: "Doble", c: 500, u: "mg", v: 250, d: "SG5% o SF" },
+    { l: "Jeringa 50 ml", c: 250, u: "mg", v: 50, d: "SG5% o SF" },
+  ],
+  dosis: { u: "mcg/kg/min", min: 2.5, max: 20, txt: "Ficha técnica: inicio 2,5 mcg/kg/min; habitual 2,5–10, subiendo cada 10–30 min según respuesta. Ocasionalmente hasta 40 mcg/kg/min. Tras 48–72 h puede haber tolerancia." },
+  via: "periferica", viaTxt: "Puede administrarse por vía periférica; preferible central si es concentrada o prolongada.",
+  luz: "vaso", dlt: "SG5% o SF.", estab: "24 h diluida.",
+  admin: ["La solución puede tomar un tono rosado (oxidación leve) sin pérdida relevante de actividad."],
+  cuid: ["Taquicardia, arritmias e hipotensión (vasodilatación).", "Luz de vasoactivos: no bolos por la misma luz."],
+  incomp: "Bicarbonato y soluciones alcalinas, furosemida. Con heparina e insulina hay datos contradictorios: no mezclar.",
+},
+{
+  id: "dopamina", n: "Dopamina", alias: [],
+  g: "vaso", riesgo: true, tipo: "perf",
+  pres: ["Ampolla 200 mg/5 ml (40 mg/ml)."],
+  dil: [
+    { l: "Estándar", c: 400, u: "mg", v: 250, d: "SG5%", std: true },
+    { l: "Diluida", c: 200, u: "mg", v: 250, d: "SG5%" },
+  ],
+  dosis: { u: "mcg/kg/min", min: 2, max: 20, txt: "Ficha técnica: inicio 2,5 mcg/kg/min (5 en casos graves), subiendo de 5 en 5–10; más del 50 % se mantienen con < 20 mcg/kg/min. Efecto β (inotrópico) ~5–10; efecto α (vasoconstrictor) > 10." },
+  via: "central-pref", viaTxt: "Preferente central: muy irritante y vasoconstrictora si se extravasa.",
+  luz: "vaso", dlt: "SG5% o SF.", estab: "24 h diluida.", flags: ["foto"],
+  admin: ["Desechar si la solución amarillea o se oscurece."],
+  cuid: ["Taquiarritmias.", "Extravasación: fentolamina (ver Guía)."],
+  incomp: "Bicarbonato y soluciones alcalinas, furosemida, fenitoína.",
+},
+{
+  id: "vasopresina", n: "Vasopresina (argipresina)", alias: ["argipresina", "Empressin", "Reverpleg", "ADH"],
+  g: "vaso", riesgo: true, tipo: "perf",
+  pres: ["Empressin: ampollas de 1 ml (20 UI) y 2 ml (40 UI); 20 UI/ml."],
+  dil: [
+    { l: "Ficha técnica (jeringa 50 ml)", c: 40, u: "UI", v: 50, d: "SF", std: true },
+    { l: "Ficha técnica (jeringa 25 ml)", c: 20, u: "UI", v: 25, d: "SF" },
+  ],
+  dosis: { u: "UI/min", min: 0.01, max: 0.03, txt: "Ficha técnica: perfusión continua de 0,01 UI/min; puede subirse cada 15–20 min hasta 0,03 UI/min (dosis fija, NO por kg). Shock séptico refractario a catecolaminas." },
+  via: "central", viaTxt: "Vía central.",
+  luz: "vaso", dlt: "Solo SF (ficha técnica): 0,8 UI/ml.", estab: "Usar tras diluir; desechar el sobrante de la ampolla.", flags: ["nevera"],
+  admin: ["No administrar sin diluir.", "Dosis en UI/min: comprueba que la bomba no está programada en UI/kg.", "Solo soluciones claras e incoloras."],
+  cuid: ["Isquemia digital, mesentérica y miocárdica.", "Hiponatremia.", "Al retirarla, se suele bajar poco a poco cuando la noradrenalina ya es baja: confirma la pauta con el médico."],
+  incomp: "Sin datos suficientes con muchos fármacos: luz de vasoactivos con compatibles comprobados.",
+},
+{
+  id: "isoprenalina", n: "Isoprenalina", alias: ["isoproterenol", "Aleudrina"],
+  g: "vaso", riesgo: true, tipo: "perf",
+  pres: ["Ampolla 0,2 mg/1 ml."],
+  dil: [
+    { l: "Ficha técnica", c: 0.2, u: "mg", v: 100, d: "SG5% o SF", std: true },
+    { l: "Concentrada (práctica habitual)", c: 1, u: "mg", v: 250, d: "SG5%" },
+  ],
+  dosis: { u: "mcg/min", min: 1, max: 10, txt: "Ficha técnica: 0,2 mg en 100 ml a 1 ml/min = 2 mcg/min. Ajustar a la FC objetivo (bradicardia, bloqueo AV como puente a marcapasos); habitual 2–10 mcg/min." },
+  via: "central-pref", viaTxt: "Central preferente; admite periférica.",
+  luz: "vaso", dlt: "SG5% (o SF).", estab: "24 h diluida.", flags: ["foto"],
+  admin: ["Desechar si la solución se colorea (rosa/marrón)."],
+  cuid: ["Taquicardia, arritmias, hipotensión.", "Monitorización ECG continua; marcapasos externo disponible."],
+  incomp: "Bicarbonato y soluciones alcalinas.",
+},
+{
+  id: "milrinona", n: "Milrinona", alias: ["Corotrop"],
+  g: "vaso", riesgo: true, tipo: "perf",
+  pres: ["Ampolla 10 mg/10 ml (1 mg/ml)."],
+  dil: [
+    { l: "Estándar", c: 20, u: "mg", v: 100, d: "SG5% o SF", std: true },
+    { l: "Jeringa 50 ml", c: 10, u: "mg", v: 50, d: "SG5% o SF" },
+  ],
+  dosis: { u: "mcg/kg/min", min: 0.375, max: 0.75, txt: "Ficha técnica: 0,375–0,75 mcg/kg/min; no exceder 1,13 mg/kg/día. Habitual 48–72 h. Reducir en insuficiencia renal." },
+  carga: "Ficha técnica: 50 mcg/kg en 10 min (a menudo se omite por riesgo de hipotensión).",
+  via: "periferica", viaTxt: "Periférica o central.",
+  luz: "vaso", dlt: "SF, SF 0,45 % o SG5%. Nunca en bicarbonato.", estab: "Usar antes de 24 h tras diluir.",
+  cuid: ["Hipotensión (vasodilatador) y arritmias.", "Vida media larga: el efecto persiste horas tras suspender."],
+  incomp: "Furosemida (precipita), bicarbonato.",
+},
+{
+  id: "levosimendan", n: "Levosimendán", alias: ["Simdax"],
+  g: "vaso", riesgo: true, tipo: "perf",
+  pres: ["Vial 12,5 mg/5 ml (2,5 mg/ml) concentrado."],
+  dil: [
+    { l: "Estándar", c: 12.5, u: "mg", v: 500, d: "SG5%", std: true },
+    { l: "Concentrada", c: 12.5, u: "mg", v: 250, d: "SG5%" },
+  ],
+  dosis: { u: "mcg/kg/min", min: 0.05, max: 0.2, txt: "0,05–0,2 mcg/kg/min (habitual 0,1) durante 24 h. El efecto dura días tras la perfusión." },
+  carga: "Bolo opcional 6–12 mcg/kg en 10 min (suele omitirse si hay hipotensión).",
+  via: "periferica", viaTxt: "Periférica o central.",
+  luz: "vaso", dlt: "SG5% según ficha.", estab: "24 h diluida.", flags: ["nevera"],
+  admin: ["Viales en nevera (2–8 °C)."],
+  cuid: ["Hipotensión, taquicardia, hipopotasemia.", "Según ficha técnica es compatible en Y con furosemida, digoxina y nitroglicerina."],
+  incomp: "Sin datos con la mayoría: no mezclar salvo con los compatibles citados.",
+},
+/* ================= ANTIARRÍTMICOS Y ANTIHIPERTENSIVOS ================= */
+{
+  id: "amiodarona", n: "Amiodarona", alias: ["Trangorex"],
+  g: "hta", riesgo: true, tipo: "perf",
+  pres: ["Ampolla 150 mg/3 ml (50 mg/ml)."],
+  dil: [
+    { l: "Mantenimiento 24 h", c: 900, u: "mg", v: 500, d: "SG5%", std: true },
+    { l: "Carga (300 mg)", c: 300, u: "mg", v: 250, d: "SG5%" },
+    { l: "Carga en 100 ml", c: 300, u: "mg", v: 100, d: "SG5%" },
+  ],
+  dosis: { u: "mg/24h", min: 600, max: 1200, txt: "Ficha técnica: carga 5 mg/kg en 250 ml de SG5% en 20 min–2 h (repetible 2–3 veces en 24 h). Mantenimiento 10–20 mg/kg/24 h, habitualmente 600–800 mg/24 h; límite 1.200 mg/24 h." },
+  carga: "PCR con FV resistente a la desfibrilación (ficha técnica): 300 mg (o 5 mg/kg) diluidos en 20 ml de SG5%, rápido; 150 mg adicionales si persiste.",
+  via: "central-pref", viaTxt: "Central preferente (flebitis muy frecuente). Si va por periférica: vena gruesa y concentración ≤ 2 mg/ml.",
+  luz: "comp", dlt: "SOLO SG5%. No usar SF.", estab: "24 h diluida (envase de vidrio o libre de PVC/DEHP).", flags: ["noPVC"],
+  admin: ["Ficha técnica: no usar concentraciones menores de 600 mg/L (0,6 mg/ml) ni otro diluyente que SG5%.", "Bolo IV nunca en menos de 3 min y sin mezclar con otros fármacos en la jeringa.", "Usar sistemas y bolsas sin DEHP."],
+  cuid: ["Hipotensión y bradicardia (sobre todo en la carga).", "Prolongación del QT: ECG.", "Vigila el punto de inserción si es periférica: flebitis química."],
+  incomp: "Heparina, bicarbonato, furosemida, nitroprusiato, fenitoína.",
+},
+{
+  id: "labetalol", n: "Labetalol", alias: ["Trandate"],
+  g: "hta", riesgo: false, tipo: "perf",
+  pres: ["Ampolla 100 mg/20 ml (5 mg/ml)."],
+  dil: [
+    { l: "Ficha técnica (1 mg/ml)", c: 200, u: "mg", v: 200, d: "SG5% o SF", std: true },
+    { l: "Puro en jeringa", c: 200, u: "mg", v: 40, d: "sin diluir" },
+  ],
+  dosis: { u: "mg/min", min: 0.5, max: 2, txt: "Perfusión habitual 0,5–2 mg/min (30–120 mg/h), según PA." },
+  carga: "Ficha técnica: 50 mg IV en 1 min, repetible cada 5 min (total máx. 200 mg). Muchos protocolos usan bolos menores (10–20 mg).",
+  via: "periferica", viaTxt: "Periférica o central.", luz: "comp", dlt: "SG5% o SF.", estab: "24 h.",
+  cuid: ["Paciente en decúbito: hipotensión postural.", "Bradicardia, broncoespasmo (precaución en asma/EPOC)."],
+  incomp: "Furosemida, bicarbonato. Con heparina, datos contradictorios.",
+},
+{
+  id: "esmolol", n: "Esmolol", alias: ["Brevibloc"],
+  g: "hta", riesgo: false, tipo: "perf",
+  pres: ["Bolsa lista 2.500 mg/250 ml (10 mg/ml).", "Vial 100 mg/10 ml (10 mg/ml)."],
+  dil: [{ l: "Bolsa lista", c: 2500, u: "mg", v: 250, d: "lista para usar", std: true }],
+  dosis: { u: "mcg/kg/min", min: 50, max: 200, txt: "Ficha técnica: mantenimiento eficaz 50–200 mcg/kg/min (puede bastar 25). Ajustar cada 5–10 min." },
+  carga: "Ficha técnica: 500 mcg/kg/min durante 1 min, seguido de 50 mcg/kg/min durante 4 min.",
+  via: "periferica", viaTxt: "Periférica válida a 10 mg/ml; concentraciones mayores son vesicantes (central).",
+  luz: "comp", dlt: "Lista para usar.", estab: "Según caducidad del envase; 24 h una vez abierta.",
+  cuid: ["Hipotensión (la más frecuente) y bradicardia.", "Vida media muy corta (~9 min): el efecto desaparece en 10–20 min al parar."],
+  incomp: "Furosemida, bicarbonato.",
+},
+{
+  id: "nitroglicerina", n: "Nitroglicerina", alias: ["Solinitrina", "NTG", "trinitrina"],
+  g: "hta", riesgo: false, tipo: "perf",
+  pres: ["Solinitrina: ampolla 5 mg/5 ml (1 mg/ml).", "Solinitrina Fuerte: ampolla 50 mg/10 ml (5 mg/ml). OJO: no confundirlas."],
+  dil: [
+    { l: "Ficha técnica (100 mcg/ml)", c: 50, u: "mg", v: 500, d: "SG5% o SF", std: true },
+    { l: "Concentrada", c: 50, u: "mg", v: 250, d: "SG5% o SF" },
+    { l: "Jeringa 50 ml", c: 25, u: "mg", v: 50, d: "SG5% o SF" },
+  ],
+  dosis: { u: "mcg/min", min: 10, max: 167, txt: "Ficha técnica: inicio 10–20 mcg/min, subir 10–20 mcg/min cada 5–10 min. Respuesta habitual con 50–100 mcg/min (3–6 mg/h). Angina grave/IAM y edema agudo de pulmón: 2–8 mg/h (33–133 mcg/min); excepcionalmente hasta 10 mg/h. Tolerancia en 8–24 h." },
+  via: "periferica", viaTxt: "Periférica o central.", luz: "vaso", dlt: "SG5% o SF.", estab: "24 h en envase de vidrio/poliolefina.", flags: ["noPVC"],
+  admin: ["El PVC adsorbe la nitroglicerina: usa envase de vidrio o polietileno y sistema sin PVC."],
+  cuid: ["Hipotensión, cefalea, taquicardia refleja.", "Contraindicada si ha tomado inhibidores de la PDE-5 (sildenafilo…) en las últimas 24–48 h."],
+  incomp: "Pocos datos de incompatibilidad, pero no mezclar sin comprobar.",
+},
+{
+  id: "nitroprusiato", n: "Nitroprusiato sódico", alias: ["nitroprussiat", "NTP"],
+  g: "hta", riesgo: true, tipo: "perf",
+  pres: ["Vial 50 mg (polvo) + disolvente."],
+  dil: [
+    { l: "Ficha técnica", c: 50, u: "mg", v: 500, d: "SG5%", std: true },
+    { l: "Ficha técnica (diluida)", c: 50, u: "mg", v: 1000, d: "SG5%" },
+    { l: "Concentrada (fuera de ficha, según protocolo)", c: 50, u: "mg", v: 250, d: "SG5%" },
+  ],
+  dosis: { u: "mcg/kg/min", min: 0.3, max: 8, txt: "Inicio 0,3–0,5 mcg/kg/min; habitual 0,5–3. No superar 10 mcg/kg/min y nunca más de 10 min a esa dosis." },
+  via: "central-pref", viaTxt: "Central preferente, con PA invasiva.",
+  luz: "excl", dlt: "SOLO SG5%: disolver el vial en 5 ml de SG5% y diluir en 500–1.000 ml de SG5%.", estab: "Usar inmediatamente tras preparar, protegido de la luz.", flags: ["foto"],
+  admin: ["Proteger de la luz la bolsa Y el sistema (papel de aluminio que trae la caja).", "Desechar si cambia a azul, verde o rojo intenso (degradación)."],
+  cuid: ["Hipotensión brusca: titular con PA invasiva.", "Toxicidad por cianuro/tiocianato en perfusiones prolongadas o insuficiencia renal: acidosis láctica, confusión.", "Luz exclusiva."],
+  incomp: "No mezclar con otros fármacos.",
+},
+{
+  id: "urapidilo", n: "Urapidilo", alias: ["Elgadil"],
+  g: "hta", riesgo: false, tipo: "perf",
+  pres: ["Ampolla 50 mg/10 ml (5 mg/ml)."],
+  dil: [{ l: "Jeringa 50 ml", c: 100, u: "mg", v: 50, d: "SF o SG5%", std: true }],
+  dosis: { u: "mg/h", min: 5, max: 30, txt: "Mantenimiento habitual 9–30 mg/h según PA." },
+  carga: "Bolo 25 mg IV lento (20 s); repetir a los 5 min si no hay respuesta.",
+  via: "periferica", viaTxt: "Periférica o central.", luz: "comp", dlt: "SF o SG5%.", estab: "24 h.",
+  cuid: ["Hipotensión, mareo, cefalea."],
+  incomp: "Soluciones alcalinas. Sin datos con muchos fármacos.",
+},
+/* ======================== SEDACIÓN Y ANALGESIA ======================== */
+{
+  id: "propofol", n: "Propofol", alias: ["Diprivan", "propofol 1%", "propofol 2%"],
+  g: "sed", riesgo: true, tipo: "perf",
+  pres: ["1 %: 10 mg/ml (viales/jeringas de 20, 50 y 100 ml).", "2 %: 20 mg/ml (viales de 50 ml). OJO: no confundir 1 % y 2 %."],
+  dil: [
+    { l: "1 % sin diluir", c: 500, u: "mg", v: 50, d: "sin diluir", std: true },
+    { l: "2 % sin diluir", c: 1000, u: "mg", v: 50, d: "sin diluir" },
+  ],
+  dosis: { u: "mg/kg/h", min: 0.3, max: 4, txt: "Sedación en UCI 0,3–4 mg/kg/h. No superar 4 mg/kg/h (riesgo de síndrome de infusión de propofol, sobre todo > 48 h)." },
+  carga: "Inducción 1–2,5 mg/kg (menos en ancianos o inestables).",
+  via: "periferica", viaTxt: "Periférica o central (dolor en la inyección por vena fina).",
+  luz: "comp", dlt: "Sin diluir (el 1 % puede diluirse en SG5% hasta ≥ 2 mg/ml).", estab: "Desechar envase abierto y sistema a las 12 h.",
+  admin: ["Emulsión lipídica: favorece el crecimiento bacteriano. Asepsia estricta; desechar a las 12 h envase y sistema.", "Agitar antes de usar; no usar si se separan fases.", "Ficha técnica: no administrar a través de filtro microbiológico.", "Otros fármacos o sueros añadidos a la línea, conectarlos cerca de la cánula."],
+  cuid: [
+    "Hipotensión (sobre todo en bolos y en hipovolemia).",
+    "Triglicéridos cada 48–72 h; aporta ~1,1 kcal/ml (cuenta en la nutrición).",
+    "Síndrome de infusión (PRIS): acidosis láctica, rabdomiólisis (CK), hiperpotasemia, arritmias. Orina verdosa o rosada: avisar.",
+    "Valorar nivel de sedación con escala (RASS) y BIS si hay relajación.",
+  ],
+  incomp: "Calcio y magnesio (desestabilizan la emulsión), cisatracurio, fenitoína. Idealmente luz exclusiva o solo con compatibles comprobados.",
+},
+{
+  id: "midazolam", n: "Midazolam", alias: ["Dormicum"],
+  g: "sed", riesgo: true, tipo: "perf",
+  pres: ["Ampolla 15 mg/3 ml (5 mg/ml).", "Ampolla 5 mg/5 ml (1 mg/ml).", "Ampolla 50 mg/10 ml (5 mg/ml)."],
+  dil: [
+    { l: "Estándar", c: 100, u: "mg", v: 100, d: "SF o SG5%", std: true },
+    { l: "Puro en jeringa", c: 250, u: "mg", v: 50, d: "sin diluir" },
+    { l: "Jeringa 50 ml diluida", c: 50, u: "mg", v: 50, d: "SF o SG5%" },
+  ],
+  dosis: { u: "mg/kg/h", min: 0.02, max: 0.2, txt: "Perfusión 0,02–0,2 mg/kg/h según escala de sedación (RASS)." },
+  carga: "Bolos de 1–2,5 mg IV lento, titulando (0,02–0,1 mg/kg).",
+  via: "periferica", viaTxt: "Periférica o central.", luz: "comp", dlt: "SF o SG5%.", estab: "24 h diluido.",
+  cuid: ["Depresión respiratoria e hipotensión.", "Se acumula en insuficiencia renal/hepática, obesidad y ancianos: despertar prolongado.", "Delirium: favorecer sedación ligera.", "Antídoto: flumazenilo."],
+  incomp: "Furosemida, bicarbonato, pantoprazol/omeprazol, fenitoína. Con propofol, datos contradictorios.",
+},
+{
+  id: "fentanilo", n: "Fentanilo", alias: ["Fentanest"],
+  g: "sed", riesgo: true, tipo: "perf",
+  pres: ["Ampolla 150 mcg/3 ml (50 mcg/ml)."],
+  dil: [
+    { l: "Puro en jeringa", c: 2500, u: "mcg", v: 50, d: "sin diluir", std: true },
+    { l: "Diluido", c: 1500, u: "mcg", v: 100, d: "SF o SG5%" },
+  ],
+  dosis: { u: "mcg/kg/h", min: 0.5, max: 3, txt: "Habitual 0,5–3 mcg/kg/h según escala de dolor (BPS/ESCID). Dosis mayores solo en casos seleccionados." },
+  carga: "Bolos 0,5–1 mcg/kg (25–100 mcg) IV lento.",
+  via: "periferica", viaTxt: "Periférica o central.", luz: "comp", dlt: "SF o SG5%.", estab: "24 h.",
+  cuid: ["Depresión respiratoria, bradicardia, íleo.", "Bolos rápidos: rigidez torácica.", "Se acumula en perfusiones prolongadas (lipófilo).", "Antídoto: naloxona."],
+  incomp: "Fenitoína. Pocos datos de incompatibilidad, pero no mezclar sin comprobar.",
+},
+{
+  id: "remifentanilo", n: "Remifentanilo", alias: ["Ultiva"],
+  g: "sed", riesgo: true, tipo: "perf",
+  pres: ["Viales de 1, 2 y 5 mg (polvo)."],
+  dil: [
+    { l: "Estándar", c: 5, u: "mg", v: 100, d: "SF o SG5%", std: true },
+    { l: "Jeringa 50 ml", c: 5, u: "mg", v: 50, d: "SF o SG5%" },
+    { l: "Jeringa 2 mg", c: 2, u: "mg", v: 40, d: "SF o SG5%" },
+  ],
+  dosis: { u: "mcg/kg/min", min: 0.05, max: 0.3, txt: "Inicio 0,1–0,15 mcg/kg/min; ajustar en escalones de 0,025. Rango descrito 0,006–0,74 mcg/kg/min." },
+  via: "periferica", viaTxt: "Periférica o central.", luz: "comp", dlt: "SF, SG5% o agua para inyección. Reconstituir con 1 ml por mg y diluir a 20–250 mcg/ml.", estab: "24 h diluido.",
+  admin: ["En UCI no se administra en bolo.", "No administrar por la misma vía que sangre o hemoderivados (esterasas)."],
+  cuid: [
+    "Efecto desaparece en 3–10 min al parar: planifica la analgesia de transición antes de suspenderlo.",
+    "Al retirarlo, lava o cambia el sistema para que no quede fármaco que luego pase en bolo.",
+    "Bradicardia, hipotensión, rigidez muscular, hiperalgesia tras retirada.",
+  ],
+  incomp: "Sangre/hemoderivados. Sin datos con muchos fármacos.",
+},
+{
+  id: "morfina", n: "Morfina", alias: ["cloruro mórfico"],
+  g: "sed", riesgo: true, tipo: "perf",
+  pres: ["Ampolla 10 mg/1 ml (1 %).", "Ampolla 20 mg/1 ml (2 %)."],
+  dil: [
+    { l: "Jeringa 50 ml", c: 50, u: "mg", v: 50, d: "SF", std: true },
+    { l: "Bolsa 100 ml", c: 100, u: "mg", v: 100, d: "SF" },
+  ],
+  dosis: { u: "mg/h", min: 1, max: 10, txt: "Habitual 1–5 mg/h según escala de dolor; ajustar." },
+  carga: "Bolos 2–5 mg IV lento, titulando.",
+  via: "periferica", viaTxt: "Periférica o central.", luz: "comp", dlt: "SF o SG5%.", estab: "24 h.", flags: ["foto"],
+  cuid: ["Depresión respiratoria, hipotensión, íleo, retención urinaria.", "Libera histamina: prurito, broncoespasmo.", "Metabolitos activos se acumulan en insuficiencia renal.", "Antídoto: naloxona."],
+  incomp: "Fenitoína. Sin datos con algunos fármacos: comprobar.",
+},
+{
+  id: "dexmedetomidina", n: "Dexmedetomidina", alias: ["Dexdor"],
+  g: "sed", riesgo: true, tipo: "perf",
+  pres: ["Ampolla 200 mcg/2 ml (100 mcg/ml). Viales 400 mcg/4 ml y 1.000 mcg/10 ml."],
+  dil: [
+    { l: "4 mcg/ml (bolsa)", c: 400, u: "mcg", v: 100, d: "SF", std: true },
+    { l: "4 mcg/ml (jeringa)", c: 200, u: "mcg", v: 50, d: "SF" },
+    { l: "8 mcg/ml (jeringa)", c: 400, u: "mcg", v: 50, d: "SF" },
+  ],
+  dosis: { u: "mcg/kg/h", min: 0.2, max: 1.4, txt: "0,2–1,4 mcg/kg/h (inicio habitual 0,7). Sin dosis de carga en UCI." },
+  via: "periferica", viaTxt: "Periférica o central.", luz: "comp", dlt: "SF (también SG5% o Ringer).", estab: "24 h diluida.",
+  cuid: ["Bradicardia e hipotensión (también HTA transitoria al inicio).", "No deprime la respiración: útil en sedación ligera y para extubación.", "Si no se alcanza la sedación con la dosis máxima, avisar para cambiar de fármaco."],
+  incomp: "Fenitoína. Compatible con la mayoría de fármacos de UCI probados.",
+},
+{
+  id: "ketamina", n: "Ketamina", alias: ["Ketolar"],
+  g: "sed", riesgo: true, tipo: "perf",
+  pres: ["Vial 500 mg/10 ml (50 mg/ml)."],
+  dil: [
+    { l: "Jeringa 50 ml", c: 500, u: "mg", v: 50, d: "SF o SG5%", std: true },
+    { l: "Jeringa analgesia", c: 100, u: "mg", v: 50, d: "SF o SG5%" },
+  ],
+  dosis: { u: "mg/kg/h", min: 0.1, max: 2, txt: "Analgesia: 0,1–0,5 mg/kg/h. Sedación: 0,5–2 mg/kg/h. Son dosis de uso habitual en UCI: la ficha técnica solo recoge dosis anestésicas (inducción 1–4,5 mg/kg IV)." },
+  carga: "Inducción 1–2 mg/kg IV.",
+  via: "periferica", viaTxt: "Periférica o central.", luz: "comp", dlt: "SF o SG5%.", estab: "24 h.",
+  cuid: ["Aumenta PA, FC y secreciones.", "Alucinaciones o agitación al despertar (asociar benzodiacepina o dexmedetomidina si aparecen).", "Mantiene reflejos y ventilación espontánea."],
+  incomp: "Barbitúricos, diazepam. Sin datos con muchos.",
+},
+/* ========================= RELAJANTES (BNM) ========================= */
+{
+  id: "cisatracurio", n: "Cisatracurio", alias: ["Nimbex"],
+  g: "bnm", riesgo: true, tipo: "perf",
+  pres: ["Vial 2 mg/ml (5 ml = 10 mg; 10 ml = 20 mg).", "Vial 5 mg/ml (30 ml = 150 mg)."],
+  dil: [
+    { l: "2 mg/ml sin diluir", c: 100, u: "mg", v: 50, d: "sin diluir", std: true },
+    { l: "Diluido", c: 150, u: "mg", v: 150, d: "SF o SG5%" },
+  ],
+  dosis: { u: "mcg/kg/min", min: 1, max: 3, txt: "Inicio 3 mcg/kg/min; mantenimiento habitual 1–3 (rango 0,5–10) según TOF." },
+  carga: "Bolo 0,15 mg/kg.",
+  via: "periferica", viaTxt: "Periférica o central.", luz: "comp", dlt: "SF o SG5% (0,1–2 mg/ml).", estab: "24 h diluido.", flags: ["nevera"],
+  cuid: [
+    "SIEMPRE con sedación y analgesia profundas: el paciente relajado no puede expresar dolor ni despertar.",
+    "Monitorizar con TOF (objetivo habitual 1–2 respuestas) y BIS.",
+    "Protección ocular (lágrimas artificiales, oclusión) y cambios posturales.",
+    "Viales en nevera (2–8 °C).",
+  ],
+  incomp: "Propofol, soluciones alcalinas (bicarbonato, furosemida, tiopental), fenitoína.",
+},
+{
+  id: "rocuronio", n: "Rocuronio", alias: ["Esmeron"],
+  g: "bnm", riesgo: true, tipo: "perf",
+  pres: ["Vial 50 mg/5 ml (10 mg/ml)."],
+  dil: [{ l: "Sin diluir", c: 500, u: "mg", v: 50, d: "sin diluir", std: true }],
+  dosis: { u: "mg/kg/h", min: 0.3, max: 0.6, txt: "Perfusión 0,3–0,6 mg/kg/h según TOF." },
+  carga: "Intubación 0,6 mg/kg; secuencia rápida 1–1,2 mg/kg.",
+  via: "periferica", viaTxt: "Periférica o central.", luz: "comp", dlt: "Sin diluir o en SF/SG5%.", estab: "24 h.", flags: ["nevera"],
+  cuid: ["Siempre con sedación y analgesia profundas.", "Reversión: sugammadex.", "Viales en nevera."],
+  incomp: "Furosemida, soluciones alcalinas, fenitoína. Sin datos con muchos.",
+},
+/* ===================== ELECTROLITOS Y BICARBONATO ===================== */
+{
+  id: "potasio", n: "Cloruro potásico", alias: ["ClK", "KCl", "potasio"],
+  g: "elec", riesgo: true, tipo: "perf",
+  pres: ["OJO: hay DOS concentraciones: 1 mEq/ml (1 M) y 2 mEq/ml (2 M). Mira siempre la ampolla. ALTO RIESGO: mortal en bolo.", "Preferible usar bolsas premezcladas cuando existan (p. ej., 0,02 y 0,04 mEq/ml)."],
+  dil: [
+    { l: "Ficha técnica (40 mEq/L)", c: 40, u: "mEq", v: 1000, d: "SF o SG5%", std: true },
+    { l: "20 mEq en 500 ml (40 mEq/L)", c: 20, u: "mEq", v: 500, d: "SF o SG5%" },
+    { l: "Ficha técnica si K < 2 (80 mEq/L)", c: 40, u: "mEq", v: 500, d: "SF o SG5%" },
+    { l: "Central concentrada (fuera de ficha, según protocolo)", c: 20, u: "mEq", v: 100, d: "SF" },
+  ],
+  dosis: { u: "mEq/h", min: 0, max: 20, txt: "Ficha técnica: déficit moderado, máx. 10 mEq/h; déficit grave (K < 2,5), máx. 20 mEq/h; si K < 2 y con monitor ECG continuo, hasta 40 mEq/h. Concentración habitual ≤ 40 mEq/L (hasta 80 si K < 2). Siempre con bomba." },
+  via: "central-pref", viaTxt: "Concentraciones superiores a las de ficha solo por vía central, con bomba y ECG, si lo recoge tu protocolo.",
+  luz: "comp", dlt: "SF preferente (en SG5% el aporte de glucosa favorece la entrada de K en la célula).", estab: "24 h.",
+  admin: ["NUNCA en bolo ni IV directo: solo diluido.", "Ficha técnica: no añadirlo a una bolsa colgada; añadir con la bolsa en posición vertical y agitar (si no, el K se acumula abajo).", "Siempre con bomba de perfusión."],
+  cuid: ["Monitor ECG si > 10 mEq/h.", "Flebitis y dolor en periférica: bajar ritmo o concentración.", "Controles de K según pauta."],
+  incomp: "Fenitoína. Compatible con la mayoría.",
+},
+{
+  id: "magnesio", n: "Sulfato de magnesio", alias: ["magnesio", "MgSO4", "Sulmetin"],
+  g: "elec", riesgo: true, tipo: "perf",
+  pres: ["Ampolla 15 %: 10 ml = 1,5 g (≈ 12 mEq, 6 mmol de Mg)."],
+  dil: [
+    { l: "1,5 g en 100 ml", c: 1.5, u: "g", v: 100, d: "SF o SG5%", std: true },
+    { l: "3 g en 100 ml", c: 3, u: "g", v: 100, d: "SF o SG5%" },
+  ],
+  dosis: { u: "g/h", min: 1, max: 2, txt: "Ficha técnica: hipomagnesemia grave 8–12 g IV en las primeras 24 h y después 4–6 g/día durante 3–4 días. Eclampsia: 4 g en 5–10 min y después 1–4 g/h. Arritmias: 2 g en 1–2 min seguido de 2–4 mg/min." },
+  via: "periferica", viaTxt: "Periférica o central.", luz: "comp", dlt: "SF o SG5%.", estab: "24 h.",
+  cuid: ["Vigila reflejos osteotendinosos, FR, PA y diuresis (toxicidad: arreflexia, depresión respiratoria).", "Antídoto: gluconato cálcico."],
+  incomp: "Bicarbonato, fosfatos, propofol.",
+},
+{
+  id: "calcio", n: "Calcio (gluconato y cloruro)", alias: ["gluconato cálcico", "cloruro cálcico", "calcio"],
+  g: "elec", riesgo: true, tipo: "inter",
+  pres: [
+    "Gluconato cálcico 10 %: 10 ml = 1 g = 93 mg de calcio (4,6 mEq).",
+    "Cloruro cálcico 10 %: 10 ml = 1 g = 272 mg de calcio (13,6 mEq). ~3 veces más calcio que el gluconato.",
+  ],
+  prep: ["Gluconato: 1–2 ampollas en 50–100 ml SF o SG5% en 10–20 min.", "Cloruro: 1 ampolla lenta (5–10 min) o diluida, por vía central."],
+  dosisTxt: "Hipocalcemia sintomática: 1–2 g de gluconato. Hiperpotasemia con alteraciones ECG o PCR por hiperK: 10 ml de cloruro cálcico o 30 ml de gluconato.",
+  via: "central-pref", viaTxt: "Gluconato: periférica posible. Cloruro: central (muy vesicante).", luz: "comp", dlt: "SF o SG5%.",
+  cuid: ["Administración lenta con monitor ECG (bradicardia, arritmias).", "Precaución en pacientes con digoxina.", "Extravasación: necrosis (sobre todo cloruro)."],
+  incomp: "Bicarbonato y fosfatos (precipitan). Ceftriaxona (precipitado). No mezclar con propofol.",
+},
+{
+  id: "bicarbonato", n: "Bicarbonato sódico", alias: ["bicarbonato 1M", "bicarbonato 1/6M"],
+  g: "elec", riesgo: true, tipo: "perf",
+  pres: ["1 M (8,4 %): 1 mEq/ml. Hiperosmolar (~2.000 mOsm/L).", "1/6 M (1,4 %): 0,167 mEq/ml."],
+  dil: [
+    { l: "1 M (8,4 %) 250 ml", c: 250, u: "mEq", v: 250, d: "sin diluir" },
+    { l: "1/6 M (1,4 %) 250 ml", c: 41.7, u: "mEq", v: 250, d: "sin diluir", std: true },
+  ],
+  dosis: { u: "mEq/h", min: 0, max: 100, txt: "Según prescripción. Déficit (mEq) ≈ 0,3 × peso × |exceso de bases|; se repone la mitad y se reevalúa con gasometría." },
+  via: "central-pref", viaTxt: "1 M: vía central (vesicante, hiperosmolar). 1/6 M: periférica posible.",
+  luz: "excl", dlt: "Sin diluir.", estab: "Según envase.",
+  cuid: ["Nunca por la luz de vasoactivos: inactiva las catecolaminas.", "Hipopotasemia, hipernatremia, sobrecarga de volumen, hipocalcemia.", "Extravasación del 1 M: necrosis."],
+  incomp: "Catecolaminas (noradrenalina, adrenalina, dopamina, dobutamina), calcio, magnesio, midazolam, amiodarona, cisatracurio. Mejor luz exclusiva o lavado antes y después.",
+},
+/* ================= INSULINA, HEPARINA Y OTROS ================= */
+{
+  id: "insulina", n: "Insulina rápida (regular)", alias: ["Actrapid", "Humulina regular", "insulina"],
+  g: "otros", riesgo: true, tipo: "perf",
+  pres: ["Vial 100 UI/ml (10 ml)."],
+  dil: [
+    { l: "1 UI/ml (jeringa)", c: 50, u: "UI", v: 50, d: "SF", std: true },
+    { l: "1 UI/ml (bolsa)", c: 100, u: "UI", v: 100, d: "SF" },
+  ],
+  dosis: { u: "UI/h", min: 0.5, max: 10, txt: "Según protocolo de insulinización de la unidad y glucemia capilar." },
+  via: "periferica", viaTxt: "Periférica o central.", luz: "comp", dlt: "SF (ficha técnica: también SG5% o SG10% con ClK, a 0,05–1 UI/ml, en bolsas de polipropileno).", estab: "Ficha técnica: 24 h a temperatura ambiente a 0,05–1 UI/ml.", flags: ["nevera"],
+  admin: ["Purgar el sistema con ~20 ml de la mezcla y desecharlos: la insulina se adhiere al plástico.", "Escribe siempre «UI», nunca «U» (se confunde con un 0)."],
+  cuid: ["Glucemia capilar cada 1–2 h (según protocolo).", "Controla el potasio (la insulina lo baja).", "Si se interrumpe la nutrición, avisa: riesgo de hipoglucemia."],
+  incomp: "Fenitoína. Con dobutamina y dopamina, datos contradictorios.",
+},
+{
+  id: "heparina", n: "Heparina sódica", alias: ["heparina", "HNF"],
+  g: "otros", riesgo: true, tipo: "perf",
+  pres: ["1 %: 1.000 UI/ml (vial 5 ml = 5.000 UI).", "5 %: 5.000 UI/ml (vial 5 ml = 25.000 UI). OJO: no confundir 1 % y 5 %."],
+  dil: [
+    { l: "Bolsa 250 ml", c: 25000, u: "UI", v: 250, d: "SF o SG5%", std: true },
+    { l: "Jeringa 50 ml", c: 25000, u: "UI", v: 50, d: "SF" },
+  ],
+  dosis: { u: "UI/kg/h", min: 10, max: 25, txt: "TEP/TVP: bolo 80 UI/kg + 18 UI/kg/h. SCA: bolo 60 UI/kg (máx. 4.000) + 12 UI/kg/h (máx. 1.000 UI/h). Ajustar según TTPa o anti-Xa y protocolo." },
+  via: "periferica", viaTxt: "Periférica o central.", luz: "comp", dlt: "SF o SG5%.", estab: "24 h.",
+  cuid: ["Controles de TTPa/anti-Xa según nomograma (habitualmente a las 6 h de cada cambio).", "Vigila sangrados y plaquetas (trombopenia inducida por heparina).", "Antídoto: protamina (1 mg neutraliza ~100 UI)."],
+  incomp: "Amiodarona, aminoglucósidos, fenitoína. Con labetalol y dobutamina, datos contradictorios.",
+},
+{
+  id: "furosemida", n: "Furosemida", alias: ["Seguril"],
+  g: "otros", riesgo: false, tipo: "perf",
+  pres: ["Ampolla 20 mg/2 ml (10 mg/ml).", "Ampolla 250 mg/25 ml (10 mg/ml)."],
+  dil: [
+    { l: "Pura en jeringa", c: 250, u: "mg", v: 25, d: "sin diluir", std: true },
+    { l: "Diluida", c: 250, u: "mg", v: 250, d: "SF" },
+  ],
+  dosis: { u: "mg/h", min: 2, max: 40, txt: "Ficha técnica: la perfusión continua es preferible a bolos repetidos; empezar con 0,1 mg/min (6 mg/h) y subir cada 30 min según respuesta. Perfusión habitual en UCI 5–20 mg/h." },
+  carga: "Ficha técnica: 40 mg IV inicial. Velocidad máxima 4 mg/min (2,5 mg/min si creatinina > 5 mg/dl): ototoxicidad.",
+  via: "periferica", viaTxt: "Periférica o central.", luz: "comp", dlt: "SF (evitar soluciones ácidas como SG5%).", estab: "24 h protegida de la luz.", flags: ["foto"],
+  cuid: ["Balance hídrico y diuresis horaria.", "Hipopotasemia, hipomagnesemia, hipovolemia.", "Desechar si amarillea."],
+  incomp: "pH alcalino: incompatible con catecolaminas, midazolam, amiodarona, milrinona, labetalol, esmolol, cisatracurio y otros. Revisa siempre antes de mezclar.",
+},
+{
+  id: "pantoprazol", n: "Pantoprazol", alias: ["omeprazol", "IBP"],
+  g: "otros", riesgo: false, tipo: "perf",
+  pres: ["Vial 40 mg (polvo). Reconstituir con 10 ml de SF."],
+  dil: [{ l: "Perfusión 80 mg", c: 80, u: "mg", v: 100, d: "SF", std: true }],
+  dosis: { u: "mg/h", min: 8, max: 8, txt: "HDA alta: 80 mg en bolo y 8 mg/h durante 72 h (pauta intermitente a dosis altas también aceptada)." },
+  carga: "Bolo 40–80 mg en 2–15 min.",
+  via: "periferica", viaTxt: "Periférica o central.", luz: "excl", dlt: "SF.", estab: "12 h diluido: cambiar la bolsa cada 12 h.",
+  cuid: ["Lavar la línea con SF antes y después si comparte vía."],
+  incomp: "Midazolam y muchos otros. Preferible luz exclusiva.",
+},
+{
+  id: "fenitoina", n: "Fenitoína", alias: ["Fenitoína Rubió", "difenilhidantoína"],
+  g: "neuro", riesgo: true, tipo: "inter",
+  pres: ["Ampolla 250 mg/5 ml (50 mg/ml)."],
+  prep: ["Ficha técnica: directa IV o diluida EXCLUSIVAMENTE en SF a una concentración final de 1–10 mg/ml.", "Administrar inmediatamente tras preparar (precipita).", "Muchos protocolos añaden un filtro en línea (0,22–0,5 µm)."],
+  dosisTxt: "Ficha técnica: carga ≈ 18 mg/kg IV (unos 20 min en 70 kg); a las 24 h, mantenimiento 5–7 mg/kg/día en 3–4 dosis. Niveles 10–20 mcg/ml.",
+  via: "periferica", viaTxt: "Vena gruesa (nunca en el dorso de la mano). Muy irritante.",
+  luz: "excl", dlt: "SOLO SF.",
+  admin: ["Velocidad máx. 50 mg/min (25 mg/min en ancianos o cardiópatas).", "Lavar la vía con SF antes y después."],
+  cuid: ["Monitor ECG y PA durante la carga: bradicardia, hipotensión, arritmias.", "Extravasación: «síndrome del guante púrpura».", "Luz exclusiva."],
+  incomp: "Incompatible con prácticamente todo, incluido SG5%.",
+},
+{
+  id: "levetiracetam", n: "Levetiracetam", alias: ["Keppra"],
+  g: "neuro", riesgo: false, tipo: "inter",
+  pres: ["Vial 500 mg/5 ml (100 mg/ml)."],
+  prep: ["Diluir en ≥ 100 ml de SF, SG5% o Ringer lactato."],
+  dosisTxt: "Habitual 500–1.500 mg/12 h. Estatus epiléptico: 60 mg/kg (máx. 4.500 mg) en 10–15 min. Ajustar en insuficiencia renal.",
+  via: "periferica", viaTxt: "Periférica o central.", luz: "comp", dlt: "SF, SG5% o Ringer lactato.",
+  admin: ["Infusión en 15 min."],
+  cuid: ["Somnolencia, irritabilidad."],
+  incomp: "Pocos datos de incompatibilidad.",
+},
+{
+  id: "paracetamol", n: "Paracetamol IV", alias: ["Perfalgan", "acetaminofeno"],
+  g: "otros", riesgo: false, tipo: "inter",
+  pres: ["Frasco 1 g/100 ml (10 mg/ml)."],
+  prep: ["Listo para usar."],
+  dosisTxt: "1 g/6–8 h (máx. 4 g/día). < 50 kg, hepatopatía o desnutrición: 15 mg/kg/dosis (máx. 3 g/día).",
+  via: "periferica", viaTxt: "Periférica o central.", luz: "comp", dlt: "Listo para usar.",
+  admin: ["Infusión en 15 min."],
+  cuid: ["Puede bajar la PA en pacientes críticos.", "Comprueba que no lleva otro paracetamol (oral) pautado."],
+  incomp: "Pocos datos de incompatibilidad.",
+},
+{
+  id: "metamizol", n: "Metamizol", alias: ["Nolotil", "dipirona"],
+  g: "otros", riesgo: false, tipo: "inter",
+  pres: ["Ampolla 2 g/5 ml."],
+  prep: ["Diluir 2 g en 100 ml de SF o SG5%."],
+  dosisTxt: "2 g/8 h (máx. 6 g/día).",
+  via: "periferica", viaTxt: "Periférica o central.", luz: "comp", dlt: "SF o SG5%.",
+  admin: ["Infusión lenta en 15–30 min: en bolo rápido causa hipotensión grave."],
+  cuid: ["Hipotensión.", "Agranulocitosis (rara): vigila neutrófilos en tratamientos largos."],
+  incomp: "No mezclar en la misma bolsa con otros fármacos.",
+},
+/* ============ NUEVOS v0.2 (datos contrastados con ficha técnica CIMA) ============ */
+{
+  id: "adenosina", n: "Adenosina", alias: ["Adenocor"],
+  g: "hta", riesgo: true, tipo: "inter",
+  pres: ["Ampolla 6 mg/2 ml (3 mg/ml)."],
+  dosisTxt: "Ficha técnica (TSV): 3 mg en bolo rápido (2 s); si no cede en 1–2 min, 6 mg; si no cede, 12 mg. (Otras presentaciones empiezan por 6 mg: sigue la ficha de la que tengas.)",
+  via: "periferica", viaTxt: "Vena gruesa, lo más proximal posible (antecubital) con cánula de calibre grande.", luz: "comp", dlt: "Sin diluir.",
+  admin: ["Bolo muy rápido seguido INMEDIATAMENTE de un lavado rápido de 10–20 ml de SF (técnica de dos jeringas en llave de tres pasos).", "Registro de ECG continuo durante la administración."],
+  cuid: ["Avisa al paciente: sensación de muerte inminente, rubor, opresión torácica; dura segundos.", "Asistolia transitoria esperable.", "Precaución en asma (broncoespasmo)."],
+  incomp: "Administrar sola.",
+},
+{
+  id: "atropina", n: "Atropina", alias: ["sulfato de atropina"],
+  g: "hta", riesgo: false, tipo: "inter",
+  pres: ["Jeringa precargada 0,1 mg/ml (5 y 10 ml).", "Ampollas 1 mg/ml (según presentación): comprueba la concentración."],
+  dosisTxt: "Ficha técnica: bradicardia sinusal 0,5 mg IV cada 2–5 min hasta la FC deseada. Bloqueo AV: 0,5 mg cada 3–5 min (máx. 3 mg). Intoxicación por organofosforados: 0,5–2 mg, repetibles (pueden superarse con creces).",
+  via: "periferica", viaTxt: "Periférica o central.", luz: "comp", dlt: "Sin diluir.",
+  admin: ["Bolo IV."],
+  cuid: ["Taquicardia, retención urinaria, sequedad, midriasis, confusión en ancianos."],
+  incomp: "Consultar antes de administrar en Y.",
+},
+{
+  id: "digoxina", n: "Digoxina", alias: ["Lanacordin"],
+  g: "hta", riesgo: true, tipo: "inter",
+  pres: ["Ampolla 0,25 mg/ml (2 ml = 0,5 mg)."],
+  prep: ["Ficha técnica: sin diluir o diluida en un volumen al menos 4 veces mayor (si se diluye menos, puede precipitar). 0,5 mg en 500 ml de SF, glucosalino o SG5% es estable 48 h a temperatura ambiente."],
+  dosisTxt: "Ficha técnica: dosis de carga parenteral 0,5–1 mg repartida (aprox. la mitad en la primera dosis). Mantenimiento habitual 0,125–0,75 mg/día según función renal.",
+  via: "periferica", viaTxt: "Periférica o central.", luz: "comp", dlt: "SF, glucosalino o SG5%.",
+  admin: ["IV lenta."],
+  cuid: ["Control de FC y ECG; vigila potasio y magnesio (la hipopotasemia favorece la toxicidad).", "Toxicidad: náuseas, visión amarilla, bradicardia, arritmias. Niveles según pauta."],
+  incomp: "Consultar antes de administrar en Y.",
+},
+{
+  id: "terlipresina", n: "Terlipresina", alias: ["Glypressin"],
+  g: "dig", riesgo: true, tipo: "perf",
+  pres: ["Glypressin: 1 mg (solución en ampolla de 8,5 ml o polvo + disolvente). Otros genéricos de 1 mg."],
+  dil: [{ l: "Ejemplo de perfusión (preparación según protocolo)", c: 4, u: "mg", v: 100, d: "SF", std: true }],
+  dosis: { u: "mg/24h", min: 2, max: 12, txt: "Ficha técnica (perfusión continua, alternativa al bolo): inicio 2 mg/24 h, hasta un máximo de 12 mg/24 h. La perfusión continua se asocia a menos efectos adversos graves que el bolo." },
+  carga: "Ficha técnica, varices sangrantes: bolo IV cada 4 h según peso (< 50 kg: 1 mg; 50–70 kg: 1,5 mg; > 70 kg: 2 mg) durante 24 h hasta controlar el sangrado, máx. 48 h. Síndrome hepatorrenal tipo 1: 1 mg cada 4–6 h (máx. 12 mg/día).",
+  via: "periferica", viaTxt: "Periférica o central.", luz: "comp", dlt: "SF (la preparación de la perfusión no figura en ficha: sigue tu protocolo).", estab: "Vial abierto: usar inmediatamente.",
+  cuid: ["Isquemia (dedos, piel, intestino, miocardio), bradicardia, HTA.", "Insuficiencia respiratoria y sobrecarga de líquidos (casos mortales): vigila SpO2 y balance.", "Hiponatremia.", "Evitar si creatinina ≥ 5 mg/dl en síndrome hepatorrenal."],
+  incomp: "Consultar antes de administrar en Y.",
+},
+{
+  id: "somatostatina", n: "Somatostatina", alias: [],
+  g: "dig", riesgo: false, tipo: "perf",
+  pres: ["Vial 3 mg y 6 mg (polvo) + disolvente."],
+  dil: [
+    { l: "6 mg para 24 h", c: 6, u: "mg", v: 500, d: "SF", std: true },
+    { l: "3 mg para 12 h", c: 3, u: "mg", v: 250, d: "SF" },
+  ],
+  dosis: { u: "mcg/h", min: 250, max: 250, txt: "Ficha técnica: 3,5 mcg/kg/h, normalmente 250 mcg/h (6 mg/24 h). Insuficiencia renal grave: mitad de dosis. Varices sangrantes: mínimo 48 h, máximo 120 h. Al terminar, media dosis 48 h para evitar rebote." },
+  carga: "Ficha técnica (varices): 250 mcg IV lenta en unos 3 min justo antes de la perfusión, vigilando la PA.",
+  via: "periferica", viaTxt: "Periférica o central.", luz: "comp", dlt: "Reconstituir con SF justo antes de usar y añadir al suero de perfusión.", estab: "Ficha técnica: reconstituida 24 h y diluida 48 h a ≤ 25 °C (microbiológicamente, usar en seguida).", flags: ["nevera"],
+  admin: ["Vida media de 1–2 min: perfusión continua y uniforme; las interrupciones anulan el efecto.", "Viales en nevera."],
+  cuid: ["Náuseas y sensación de calor con el bolo rápido.", "Hiper/hipoglucemia: glucemias."],
+  incomp: "Consultar antes de administrar en Y.",
+},
+{
+  id: "octreotida", n: "Octreotida", alias: ["octreótido", "Sandostatin"],
+  g: "dig", riesgo: false, tipo: "perf",
+  pres: ["Ampollas 0,1 mg/ml y 0,5 mg/ml; vial 1 mg/5 ml (0,2 mg/ml)."],
+  dil: [{ l: "Ejemplo jeringa 50 ml", c: 500, u: "mcg", v: 50, d: "SF", std: true }],
+  dosis: { u: "mcg/h", min: 25, max: 50, txt: "Ficha técnica, varices gastroesofágicas sangrantes: 25 mcg/h en perfusión IV continua durante 5 días; bien tolerado hasta 50 mcg/h." },
+  via: "periferica", viaTxt: "Periférica o central.", luz: "comp", dlt: "SF (ficha técnica).", estab: "Ficha técnica: diluida en SF, 48 h por debajo de 25 °C (microbiológicamente, usar en seguida).", flags: ["nevera"],
+  cuid: ["Alteraciones de la glucemia.", "Bradicardia."],
+  incomp: "Consultar antes de administrar en Y.",
+},
+{
+  id: "hidrocortisona", n: "Hidrocortisona", alias: ["Actocortina"],
+  g: "dig", riesgo: false, tipo: "inter",
+  pres: ["Vial 100 mg (polvo) + disolvente."],
+  prep: ["Ficha técnica: reconstituir con hasta 2 ml de agua para inyección.", "Perfusión: añadir a 100–1.000 ml (nunca menos de 100 ml) de SG5% o SF (si no hay restricción de sodio)."],
+  dosisTxt: "Ficha técnica: 100–500 mg IV en 1–10 min, repetible cada 2, 4 o 6 h según respuesta. En el shock séptico los protocolos suelen pautar 200 mg/día (en bolos o perfusión continua): sigue la prescripción.",
+  via: "periferica", viaTxt: "Periférica o central.", luz: "comp", dlt: "SG5% o SF.", estab: "Ficha técnica: reconstituida y diluida, 4 h a 25 °C.",
+  cuid: ["Hiperglucemia: controles.", "Hipernatremia si se prolonga más de 48–72 h.", "No suspender bruscamente tras tratamientos largos."],
+  incomp: "Consultar antes de administrar en Y.",
+},
+{
+  id: "ondansetron", n: "Ondansetrón", alias: ["Zofran"],
+  g: "dig", riesgo: false, tipo: "inter",
+  pres: ["Ampollas 2 mg/ml (2 ml = 4 mg; 4 ml = 8 mg)."],
+  prep: ["Bolo directo o diluido en SF, SG5%, Ringer o manitol 10 % (ficha técnica)."],
+  dosisTxt: "4–8 mg IV lento (no menos de 30 s). Ficha técnica (náuseas por quimioterapia): 8 mg, o perfusión de 1 mg/h hasta 24 h.",
+  via: "periferica", viaTxt: "Periférica o central.", luz: "comp", dlt: "SF, SG5%, Ringer.", estab: "Ficha técnica: diluido, 7 días a 25 °C y en nevera (microbiológicamente, usar en 24 h).",
+  cuid: ["Prolonga el QT.", "Estreñimiento, cefalea."],
+  incomp: "Consultar antes de administrar en Y.",
+},
+{
+  id: "metoclopramida", n: "Metoclopramida", alias: ["Primperan"],
+  g: "dig", riesgo: false, tipo: "inter",
+  pres: ["Ampolla 10 mg/2 ml (5 mg/ml)."],
+  prep: ["Bolo lento o diluida en SF, SG5%, glucosalino, Ringer o Ringer lactato."],
+  dosisTxt: "Ficha técnica: 10 mg, hasta 3 veces al día; máx. 30 mg/día (0,5 mg/kg/día). Intervalo mínimo de 6 h. Reducir 50 % con aclaramiento 15–60 ml/min y 75 % si ≤ 15 ml/min.",
+  via: "periferica", viaTxt: "Periférica o central.", luz: "comp", dlt: "SF, SG5%, Ringer.", estab: "Usar inmediatamente tras abrir o diluir.",
+  admin: ["Bolo lento de al menos 3 min."],
+  cuid: ["Reacciones extrapiramidales (distonías), sobre todo en jóvenes.", "No usar más de 5 días."],
+  incomp: "Consultar antes de administrar en Y.",
+},
+{
+  id: "valproico", n: "Ácido valproico (valproato)", alias: ["valproato", "Depakine"],
+  g: "neuro", riesgo: true, tipo: "perf",
+  pres: ["Vial 400 mg (polvo) + 4 ml de disolvente: reconstituido = 100 mg/ml."],
+  dil: [{ l: "Ficha técnica", c: 400, u: "mg", v: 500, d: "SF o SG5%", std: true }],
+  dosis: { u: "mg/kg/h", min: 1, max: 1, txt: "Ficha técnica: carga 15 mg/kg IV lenta en 3–5 min y después perfusión de 1 mg/kg/h. Dosis diaria 20–30 mg/kg. Niveles terapéuticos 40–100 mg/l." },
+  carga: "15 mg/kg en 3–5 min.",
+  via: "periferica", viaTxt: "Periférica o central. Ficha técnica: por una vía distinta si se administran otros fármacos.", luz: "excl", dlt: "SF o SG5% (500 ml).", estab: "Ficha técnica: reconstituido, 8 h a 25 °C.",
+  cuid: ["Hepatotoxicidad, hiperamonemia (somnolencia, vómitos), trombopenia.", "El meropenem baja mucho sus niveles."],
+  incomp: "Administrar por vía separada.",
+},
+{
+  id: "lacosamida", n: "Lacosamida", alias: ["Vimpat"],
+  g: "neuro", riesgo: false, tipo: "inter",
+  pres: ["Vial 200 mg/20 ml (10 mg/ml)."],
+  prep: ["Sin diluir o diluida en SF, SG5% o Ringer lactato."],
+  dosisTxt: "Ficha técnica: 50–200 mg cada 12 h según indicación; carga 200 mg seguida de 100 mg/12 h. La dosis IV y oral son equivalentes.",
+  via: "periferica", viaTxt: "Periférica o central.", luz: "comp", dlt: "SF, SG5% o Ringer lactato.", estab: "Ficha técnica: diluida, 24 h hasta 25 °C.",
+  admin: ["Perfusión en 15–60 min; al menos 30 min si la dosis es > 200 mg."],
+  cuid: ["Prolonga el PR: ECG en cardiópatas y dosis > 400 mg/día.", "Mareo."],
+  incomp: "Consultar antes de administrar en Y.",
+},
+{
+  id: "nimodipino", n: "Nimodipino", alias: ["Nimotop"],
+  g: "neuro", riesgo: true, tipo: "perf",
+  pres: ["Frasco 10 mg/50 ml (0,2 mg/ml)."],
+  dil: [{ l: "Sin diluir (ficha técnica)", c: 10, u: "mg", v: 50, d: "sin diluir, en jeringa", std: true }],
+  dosis: { u: "mg/h", min: 0.5, max: 2, txt: "Ficha técnica: 1 mg/h (5 ml/h) durante 2 h; si se tolera sin hipotensión, 2 mg/h (10 ml/h). < 70 kg o PA inestable: empezar con 0,5 mg/h (2,5 ml/h)." },
+  via: "central", viaTxt: "Ficha técnica: perfusión continua por catéter central con bomba de jeringa.", luz: "excl", dlt: "No se diluye en bolsa: se coinfunde por llave de tres pasos con SG5%, SF o Ringer lactato en proporción ≈ 1:4.", estab: "Fotosensible.", flags: ["foto", "noPVC"],
+  admin: ["Usar el tubo de polietileno que trae el envase: el PVC adsorbe el nimodipino.", "No añadir a bolsas ni mezclar con otros fármacos.", "Sin protección especial hasta 10 h con luz artificial; ante luz solar, proteger bomba y tubos."],
+  cuid: ["Hipotensión: PA continua. Avisar si cae la PAM (riesgo de isquemia cerebral en la hemorragia subaracnoidea)."],
+  incomp: "No mezclar con otros fármacos.",
+},
+{
+  id: "haloperidol", n: "Haloperidol", alias: [],
+  g: "neuro", riesgo: false, tipo: "inter",
+  pres: ["Ampolla 5 mg/ml."],
+  dosisTxt: "Ficha técnica española: SOLO vía intramuscular (agitación: 5 mg IM, repetible cada hora; máx. 20 mg/día; ancianos 0,5–5 mg). La vía IV está fuera de ficha: solo si lo recoge el protocolo de tu unidad, con prescripción expresa y monitor ECG.",
+  via: "periferica", viaTxt: "En ficha: IM.", luz: "comp", dlt: "—",
+  admin: ["Antes de usar, calentar la ampolla entre las manos."],
+  cuid: ["Prolonga el QT: ECG, potasio y magnesio.", "Extrapiramidalismo, síndrome neuroléptico maligno."],
+  incomp: "Consultar antes de administrar en Y.",
+},
+{
+  id: "tranexamico", n: "Ácido tranexámico", alias: ["Amchafibrin"],
+  g: "otros", riesgo: false, tipo: "inter",
+  pres: ["Ampolla 500 mg/5 ml (100 mg/ml)."],
+  dosisTxt: "Ficha técnica: 0,5–1 g 2–3 veces al día; o 1 g cada 6–8 h (≈ 15 mg/kg). Reducir en insuficiencia renal.",
+  via: "periferica", viaTxt: "Periférica o central.", luz: "comp", dlt: "—",
+  admin: ["Ficha técnica: SOLO inyección IV lenta, máx. 1 ml/min (100 mg/min).", "Rotular la jeringa (riesgo de error de vía: nunca intratecal)."],
+  cuid: ["Hipotensión si se pasa rápido.", "Riesgo trombótico."],
+  incomp: "Consultar antes de administrar en Y.",
+},
+{
+  id: "glicerofosfato", n: "Fosfato (glicerofosfato sódico)", alias: ["Glycophos", "fósforo", "fosfato"],
+  g: "elec", riesgo: true, tipo: "inter",
+  pres: ["Glycophos vial 20 ml: cada ml = 1 mmol de fosfato y 2 mmol de sodio."],
+  prep: ["Ficha técnica: nunca sin diluir. Diluido en NPT o, por ejemplo, 10 ml en 1.000 ml de SG5%."],
+  dosisTxt: "Ficha técnica: 10–20 mmol/día durante la nutrición parenteral (10–20 ml). En hipofosfatemia, la dosis según prescripción.",
+  via: "periferica", viaTxt: "Periférica o central según la osmolaridad final.", luz: "comp", dlt: "SG5% o NPT.", estab: "Ficha técnica: administrar en las 24 h siguientes a la preparación.",
+  admin: ["Ficha técnica: tiempo de perfusión no inferior a 8 h."],
+  cuid: ["Aporta sodio (2 mmol/ml).", "Puede bajar el calcio."],
+  incomp: "Calcio fuera de las proporciones validadas en ficha (precipita).",
+},
+/* ----------------------------- ANTÍDOTOS ----------------------------- */
+{
+  id: "naloxona", n: "Naloxona", alias: ["Narcan"],
+  g: "antid", riesgo: false, tipo: "perf",
+  pres: ["Ampolla 0,4 mg/ml."],
+  dil: [{ l: "Ficha técnica (4 mcg/ml)", c: 2, u: "mg", v: 500, d: "SF o SG5%", std: true }],
+  dosis: { u: "mcg/h", min: 0, max: 1000, txt: "Ritmo de perfusión individual, según la respuesta al bolo (ficha técnica)." },
+  carga: "Ficha técnica (depresión por opioides): 0,1–0,2 mg IV (1,5–3 mcg/kg); repetir 0,1 mg cada 2 min hasta respiración y conciencia satisfactorias.",
+  via: "periferica", viaTxt: "IV, IM si no hay vía.", luz: "comp", dlt: "SF o SG5%.", estab: "Ficha técnica: diluida, 24 h por debajo de 25 °C.",
+  cuid: ["Su efecto (45 min–4 h) puede durar menos que el del opioide: vigila la resedación.", "Titula: dosis altas provocan dolor, agitación, HTA y síndrome de abstinencia."],
+  incomp: "Consultar antes de administrar en Y.",
+},
+{
+  id: "flumazenilo", n: "Flumazenilo", alias: ["Anexate"],
+  g: "antid", riesgo: false, tipo: "perf",
+  pres: ["Ampolla 0,5 mg/5 ml (0,1 mg/ml) y 1 mg/10 ml."],
+  dil: [{ l: "Ficha técnica (1 mg en 500 ml)", c: 1, u: "mg", v: 500, d: "SF, SG5% o glucosalino", std: true }],
+  dosis: { u: "mg/h", min: 0.1, max: 0.4, txt: "Ficha técnica (UCI): si reaparece la somnolencia, perfusión de 0,1–0,4 mg/h." },
+  carga: "Ficha técnica (UCI): 0,3 mg IV; si no despierta en 60 s, 0,1 mg cada 60 s hasta un total de 2 mg. Evitar la inyección rápida.",
+  via: "periferica", viaTxt: "Periférica o central.", luz: "comp", dlt: "SF, SG5% o glucosalino.", estab: "Ficha técnica: diluido, 24 h.",
+  cuid: ["Puede desencadenar convulsiones y abstinencia en tratados largo tiempo con benzodiacepinas.", "Efecto más corto que muchas benzodiacepinas: vigila la resedación."],
+  incomp: "Compatibilidad con otras soluciones no demostrada.",
+},
+{
+  id: "sugammadex", n: "Sugammadex", alias: ["Bridion"],
+  g: "antid", riesgo: false, tipo: "inter",
+  pres: ["Vial 100 mg/ml (2 y 5 ml)."],
+  dosisTxt: "Ficha técnica (bloqueo por rocuronio o vecuronio): 2 mg/kg si ha reaparecido T2; 4 mg/kg si hay 1–2 respuestas postetánicas; 16 mg/kg para reversión inmediata tras rocuronio 1,2 mg/kg.",
+  via: "periferica", viaTxt: "Bolo IV.", luz: "comp", dlt: "Puede inyectarse en una línea con SF, SG5%, glucosalino o Ringer.",
+  admin: ["Lavar la vía con SF antes y después."],
+  cuid: ["No revierte el cisatracurio.", "Bradicardia, anafilaxia (rara).", "Interfiere con anticonceptivos hormonales."],
+  incomp: "Lavar entre este y otros fármacos.",
+},
+{
+  id: "protamina", n: "Protamina", alias: ["sulfato de protamina"],
+  g: "antid", riesgo: true, tipo: "inter",
+  pres: ["Ampolla 5 ml: 10 mg/ml (1 ml = 1.400 UI anti-heparina)."],
+  dosisTxt: "Ficha técnica: 1 ml (10 mg) neutraliza ≈ 1.400 UI de heparina. Reducir la dosis si han pasado > 15 min desde la heparina IV. Máximo 5 ml (50 mg) por bolo. Ajustar con TTPa/TCA a los 5–15 min.",
+  via: "periferica", viaTxt: "Periférica o central.", luz: "comp", dlt: "Para perfusión lenta, solo SF.",
+  admin: ["IV lenta en unos 10 min (o perfusión lenta). Usar inmediatamente tras abrir."],
+  cuid: ["Hipotensión, bradicardia, anafilaxia e hipertensión pulmonar si se pasa rápido."],
+  incomp: "Administrar sola.",
+},
+{
+  id: "vitaminak", n: "Vitamina K (fitomenadiona)", alias: ["Konakion", "fitomenadiona"],
+  g: "antid", riesgo: false, tipo: "inter",
+  pres: ["Konakion ampolla 10 mg/ml (oral o IV)."],
+  dosisTxt: "Ficha técnica: hemorragia grave con anticoagulantes cumarínicos: 5–10 mg IV lenta junto con plasma o complejo protrombínico. Reversión sin sangrado: dosis bajas (0,5–5 mg) según INR.",
+  via: "periferica", viaTxt: "IV lenta.", luz: "comp", dlt: "—",
+  admin: ["Ficha técnica: IV lenta, al menos 30 s."],
+  cuid: ["Reacciones anafilactoides con la vía IV.", "Efecto en horas: no es inmediato."],
+  incomp: "Consultar antes de administrar en Y.",
+},
+{
+  id: "acetilcisteina", n: "Acetilcisteína (antídoto del paracetamol)", alias: ["Hidonac", "N-acetilcisteína", "NAC"],
+  g: "antid", riesgo: false, tipo: "inter",
+  pres: ["Hidonac Antídoto: vial 5 g/25 ml (200 mg/ml)."],
+  prep: [
+    "Ficha técnica (> 40 kg), 3 perfusiones seguidas, sin pausa:",
+    "1.ª: 150 mg/kg en 200 ml en 1 h.",
+    "2.ª: 50 mg/kg en 500 ml en 4 h.",
+    "3.ª: 100 mg/kg en 1.000 ml en 16 h.",
+    "Total 300 mg/kg en 21 h. Peso máximo para el cálculo: 110 kg.",
+  ],
+  dosisTxt: "Intoxicación por paracetamol: iniciar idealmente en las primeras 8 h tras la ingesta.",
+  via: "periferica", viaTxt: "Periférica o central.", luz: "comp", dlt: "SG5% preferente (o SF).", estab: "Ficha técnica: diluida, 24 h a 25 °C.",
+  cuid: ["Reacciones anafilactoides (sobre todo en la 1.ª perfusión): rubor, broncoespasmo, hipotensión. Parar y avisar."],
+  incomp: "Consultar antes de administrar en Y.",
+},
+/* =========================== ANTIMICROBIANOS ===========================
+   Dosis orientativas en adulto con función renal normal. Ajustar SIEMPRE
+   a la prescripción, función renal y niveles plasmáticos. */
+{
+  id: "meropenem", n: "Meropenem", alias: ["Meronem", "carbapenem"],
+  g: "abx", tipo: "abx",
+  pres: ["Vial 500 mg y 1 g (polvo)."],
+  dosisTxt: "1 g/8 h; hasta 2 g/8 h (meningitis, microorganismos resistentes).",
+  prep: ["Reconstituir 1 g con 20 ml de agua para inyección o SF.", "Diluir en 50–100 ml de SF."],
+  admin: ["Infusión en 15–30 min, o perfusión extendida en 3 h si está pautada.", "También en bolo IV de 5 min (solo reconstituido)."],
+  via: "periferica", luz: "comp", dlt: "SF preferente (menos estable en SG5%).",
+  estab: "Ficha técnica: diluido en SF, 3 h hasta 25 °C o 24 h en nevera (2–8 °C). Reconstituido para bolo: 3 h a 25 °C. Prepara justo antes; en perfusión extendida ten en cuenta este límite.",
+  cuid: ["Puede bajar los niveles de valproato (convulsiones).", "Ajustar en insuficiencia renal."],
+  incomp: "Consultar antes de administrar en Y.",
+},
+{
+  id: "piperacilina", n: "Piperacilina-tazobactam", alias: ["Tazocel", "pipe-tazo", "piperacilina"],
+  g: "abx", tipo: "abx",
+  pres: ["Vial 4 g/0,5 g (polvo)."],
+  dosisTxt: "4/0,5 g cada 6–8 h.",
+  prep: ["Reconstituir con 20 ml de SF o agua para inyección.", "Diluir en 50–150 ml de SF o SG5%."],
+  admin: ["Infusión en 30 min, o perfusión extendida en 3–4 h si está pautada."],
+  via: "periferica", luz: "comp", dlt: "SF o SG5%.",
+  estab: "Consultar ficha técnica del preparado (varía con el fabricante).",
+  cuid: ["Aporte de sodio importante.", "Ajustar en insuficiencia renal."],
+  incomp: "Aminoglucósidos (se inactivan: administrar por separado y lavar la vía). Ringer lactato solo si la presentación lo permite (lleva EDTA).",
+},
+{
+  id: "cefepima", n: "Cefepima", alias: ["Maxipime"],
+  g: "abx", tipo: "abx",
+  pres: ["Vial 1 g y 2 g (polvo)."],
+  dosisTxt: "2 g/8–12 h.",
+  prep: ["Reconstituir y diluir en 50–100 ml de SF o SG5%."],
+  admin: ["Infusión en 30 min (o extendida si está pautada)."],
+  via: "periferica", luz: "comp", dlt: "SF o SG5%.",
+  cuid: ["Neurotoxicidad (confusión, mioclonías, convulsiones) si se acumula en insuficiencia renal."],
+  incomp: "Consultar antes de administrar en Y.",
+},
+{
+  id: "ceftriaxona", n: "Ceftriaxona", alias: ["Rocefalin"],
+  g: "abx", tipo: "abx",
+  pres: ["Vial 1 g y 2 g (polvo)."],
+  dosisTxt: "1–2 g/24 h; meningitis 2 g/12 h.",
+  prep: ["Reconstituir y diluir en 50–100 ml de SF o SG5%."],
+  admin: ["Infusión en 30 min."],
+  via: "periferica", luz: "comp", dlt: "SF o SG5%. NUNCA soluciones con calcio (Ringer, Hartmann).",
+  cuid: ["Precipita con el calcio: no mezclar ni pasar en Y con soluciones o fármacos que lleven calcio (Ringer, gluconato cálcico, NPT con calcio). En adultos, si deben ir por la misma vía, lavar bien entre ambos."],
+  incomp: "Calcio (precipitado potencialmente mortal), aminoglucósidos.",
+},
+{
+  id: "amoxiclav", n: "Amoxicilina-clavulánico", alias: ["Augmentine", "amoxicilina"],
+  g: "abx", tipo: "abx",
+  pres: ["Vial 1 g/200 mg y 2 g/200 mg (polvo)."],
+  dosisTxt: "1 g/200 mg cada 8 h (2 g/200 mg en pautas altas).",
+  prep: ["Reconstituir 1 g con 20 ml de agua para inyección.", "Diluir en 100 ml de SF (NO en SG5%)."],
+  admin: ["Infusión en 30–40 min.", "Administrar en cuanto se prepare (estabilidad muy corta)."],
+  via: "periferica", luz: "comp", dlt: "Solo SF.",
+  cuid: ["Preguntar por alergia a penicilinas."],
+  incomp: "Soluciones con glucosa, bicarbonato, hemoderivados, aminoglucósidos.",
+},
+{
+  id: "vancomicina", n: "Vancomicina", alias: ["Diatracin"],
+  g: "abx", tipo: "abx",
+  pres: ["Vial 500 mg y 1 g (polvo)."],
+  dosisTxt: "Ficha técnica: 15–20 mg/kg cada 8–12 h (no más de 2 g por dosis), según peso real. Carga 25–30 mg/kg en el paciente grave. Ajustar por niveles y función renal.",
+  prep: ["Reconstituir 500 mg con 10 ml y 1 g con 20 ml de agua para inyección.", "Diluir a ≤ 5 mg/ml: 1 g en ≥ 200 ml de SF o SG5%."],
+  admin: ["Velocidad máx. 10 mg/min: 1 g en ≥ 60 min (más dosis = más tiempo).", "Perfusión continua posible si está pautada."],
+  via: "periferica", viaTxt: "Muy irritante: central preferible en tratamientos largos o concentraciones altas.", luz: "comp", dlt: "SF o SG5%.",
+  cuid: ["Reacción infusional («síndrome del hombre rojo»): eritema y picor en cara y tronco por infusión rápida. Parar y reanudar más lento.", "Niveles: extraer antes de la dosis (valle) según pauta.", "Nefrotoxicidad: creatinina y diuresis."],
+  incomp: "Betalactámicos en Y a concentraciones altas, heparina. Consultar.",
+},
+{
+  id: "linezolid", n: "Linezolid", alias: ["Zyvoxid"],
+  g: "abx", tipo: "abx",
+  pres: ["Bolsa lista 600 mg/300 ml."],
+  dosisTxt: "600 mg/12 h.",
+  prep: ["Lista para usar. No diluir."],
+  admin: ["Infusión en 30–120 min."],
+  via: "periferica", luz: "comp", dlt: "Lista para usar.",
+  cuid: ["Trombopenia en tratamientos > 10–14 días.", "Síndrome serotoninérgico con antidepresivos ISRS."],
+  incomp: "Consultar antes de administrar en Y.",
+},
+{
+  id: "daptomicina", n: "Daptomicina", alias: ["Cubicin"],
+  g: "abx", tipo: "abx",
+  pres: ["Vial 350 mg y 500 mg (polvo)."],
+  dosisTxt: "6–12 mg/kg/24 h.",
+  prep: ["Reconstituir 500 mg con 10 ml de SF (50 mg/ml) dejándolo reposar, girando suavemente sin agitar (hace espuma).", "Bolo directo en 2 min o diluir en 50 ml de SF."],
+  admin: ["Bolo en 2 min o infusión en 30 min."],
+  via: "periferica", luz: "comp", dlt: "Solo SF (incompatible con soluciones con glucosa).", flags: ["nevera"],
+  cuid: ["CK semanal (miopatía); suspender estatinas si es posible."],
+  incomp: "Soluciones con glucosa.",
+},
+{
+  id: "gentamicina", n: "Gentamicina", alias: ["aminoglucósido"],
+  g: "abx", tipo: "abx",
+  pres: ["Ampolla 80 mg/2 ml y 240 mg (según presentación)."],
+  dosisTxt: "5–7 mg/kg en dosis única diaria (ajustar por niveles y función renal).",
+  prep: ["Diluir en 100 ml de SF o SG5%."],
+  admin: ["Infusión en 30–60 min."],
+  via: "periferica", luz: "comp", dlt: "SF o SG5%.",
+  cuid: ["Nefrotoxicidad y ototoxicidad: creatinina y niveles según pauta."],
+  incomp: "Betalactámicos (penicilinas, cefalosporinas, carbapenems): se inactivan mutuamente. Administrar por separado lavando la vía. Heparina.",
+},
+{
+  id: "amikacina", n: "Amikacina", alias: ["aminoglucósido"],
+  g: "abx", tipo: "abx",
+  pres: ["Vial 500 mg/2 ml (y otras)."],
+  dosisTxt: "15–20 mg/kg en dosis única diaria (25–30 mg/kg en sepsis grave según pauta). Ajustar por niveles.",
+  prep: ["Diluir en 100 ml de SF o SG5%."],
+  admin: ["Infusión en 30–60 min."],
+  via: "periferica", luz: "comp", dlt: "SF o SG5%.",
+  cuid: ["Nefrotoxicidad y ototoxicidad: creatinina y niveles."],
+  incomp: "Betalactámicos (separar), heparina.",
+},
+{
+  id: "levofloxacino", n: "Levofloxacino", alias: ["Tavanic", "quinolona"],
+  g: "abx", tipo: "abx",
+  pres: ["Frasco listo 500 mg/100 ml (5 mg/ml)."],
+  dosisTxt: "500 mg cada 12–24 h.",
+  prep: ["Listo para usar."],
+  admin: ["500 mg en ≥ 60 min."],
+  via: "periferica", luz: "comp", dlt: "Listo para usar.",
+  cuid: ["Prolonga el QT.", "Tendinopatía, confusión en ancianos."],
+  incomp: "Heparina. Consultar el resto.",
+},
+{
+  id: "ciprofloxacino", n: "Ciprofloxacino", alias: ["quinolona"],
+  g: "abx", tipo: "abx",
+  pres: ["Frasco listo 400 mg/200 ml."],
+  dosisTxt: "400 mg cada 8–12 h.",
+  prep: ["Listo para usar."],
+  admin: ["Infusión en 60 min (en vena gruesa: irritante)."],
+  via: "periferica", luz: "comp", dlt: "Listo para usar.",
+  cuid: ["Prolonga el QT.", "Flebitis."],
+  incomp: "Consultar antes de administrar en Y.",
+},
+{
+  id: "metronidazol", n: "Metronidazol", alias: [],
+  g: "abx", tipo: "abx",
+  pres: ["Frasco listo 500 mg/100 ml."],
+  dosisTxt: "500 mg/8 h.",
+  prep: ["Listo para usar."],
+  admin: ["Infusión en 20–60 min."],
+  via: "periferica", luz: "comp", dlt: "Listo para usar.", flags: ["foto"],
+  cuid: ["Sabor metálico, neuropatía en tratamientos largos."],
+  incomp: "Consultar antes de administrar en Y.",
+},
+{
+  id: "clindamicina", n: "Clindamicina", alias: ["Dalacin"],
+  g: "abx", tipo: "abx",
+  pres: ["Ampolla 600 mg/4 ml."],
+  dosisTxt: "600–900 mg/8 h.",
+  prep: ["Diluir a ≤ 18 mg/ml: 600 mg en 50–100 ml de SF o SG5%."],
+  admin: ["Infusión en ≥ 20 min (máx. 30 mg/min). NUNCA en bolo (parada cardiaca)."],
+  via: "periferica", luz: "comp", dlt: "SF o SG5%.",
+  cuid: ["Diarrea por Clostridioides difficile."],
+  incomp: "Consultar antes de administrar en Y.",
+},
+{
+  id: "cotrimoxazol", n: "Cotrimoxazol", alias: ["Soltrim", "trimetoprim-sulfametoxazol", "Septrin"],
+  g: "abx", tipo: "abx",
+  pres: ["Ampolla 800 mg/160 mg en 5 ml."],
+  dosisTxt: "Según indicación (en Pneumocystis 15–20 mg/kg/día de trimetoprim repartidos cada 6–8 h).",
+  prep: ["Cada ampolla en 125 ml de SG5% (en restricción de volumen, 75 ml)."],
+  admin: ["Infusión en 60–90 min.", "Revisar la solución: si precipita, desechar."],
+  via: "periferica", luz: "comp", dlt: "SG5% preferente.",
+  cuid: ["Hiperpotasemia, mielotoxicidad, exantema."],
+  incomp: "No mezclar con otros fármacos.",
+},
+{
+  id: "fluconazol", n: "Fluconazol", alias: ["Diflucan", "antifúngico"],
+  g: "abx", tipo: "abx",
+  pres: ["Frasco listo 2 mg/ml (100, 200 y 400 mg)."],
+  dosisTxt: "Carga 800 mg; después 400 mg/24 h (ajustar a indicación y función renal).",
+  prep: ["Listo para usar."],
+  admin: ["Velocidad máx. 10 ml/min."],
+  via: "periferica", luz: "comp", dlt: "Listo para usar.",
+  cuid: ["Prolonga el QT; múltiples interacciones."],
+  incomp: "Consultar antes de administrar en Y.",
+},
+{
+  id: "anfotericina", n: "Anfotericina B liposomal", alias: ["AmBisome", "antifúngico"],
+  g: "abx", tipo: "abx",
+  pres: ["Vial 50 mg (polvo)."],
+  dosisTxt: "3–5 mg/kg/24 h.",
+  prep: ["Reconstituir con 12 ml de agua para inyección (4 mg/ml), agitar enérgicamente.", "Diluir en SG5% a 0,2–2 mg/ml usando el filtro de 5 µm que trae el envase."],
+  admin: ["Infusión en 30–60 min (120 min si hay reacciones).", "Lavar la vía con SG5% antes y después: el SF la precipita."],
+  via: "periferica", luz: "excl", dlt: "SOLO SG5%.",
+  cuid: ["Reacciones infusionales: fiebre, escalofríos.", "Hipopotasemia, hipomagnesemia y nefrotoxicidad: controles."],
+  incomp: "SF y prácticamente todos los fármacos.",
+},
+{
+  id: "caspofungina", n: "Caspofungina", alias: ["Cancidas", "antifúngico"],
+  g: "abx", tipo: "abx",
+  pres: ["Vial 50 mg y 70 mg (polvo)."],
+  dosisTxt: "Carga 70 mg; después 50 mg/24 h (70 mg si > 80 kg).",
+  prep: ["Reconstituir con 10,5 ml de agua para inyección.", "Diluir en 250 ml de SF o Ringer lactato (NO SG5%)."],
+  admin: ["Infusión en 60 min."],
+  via: "periferica", luz: "comp", dlt: "SF o Ringer lactato.", flags: ["nevera"],
+  cuid: ["Viales en nevera."],
+  incomp: "Soluciones con glucosa.",
+},
+{
+  id: "aciclovir", n: "Aciclovir", alias: ["Zovirax", "antiviral"],
+  g: "abx", tipo: "abx",
+  pres: ["Vial 250 mg (polvo) o solución."],
+  dosisTxt: "5–10 mg/kg/8 h (encefalitis herpética 10 mg/kg/8 h). Peso ideal en obesos. Ajustar en insuficiencia renal.",
+  prep: ["Diluir en SF o SG5% a ≤ 5 mg/ml."],
+  admin: ["Infusión en 60 min."],
+  via: "periferica", viaTxt: "pH muy alcalino: vesicante. Vena gruesa.", luz: "comp", dlt: "SF o SG5%.",
+  cuid: ["Hidratación adecuada (cristaliza en el riñón).", "No refrigerar la dilución (precipita)."],
+  incomp: "Consultar antes de administrar en Y.",
+},
+{
+  id: "colistina", n: "Colistina (colistimetato)", alias: ["colistimetato", "Promixin"],
+  g: "abx", tipo: "abx",
+  pres: ["Vial 1 MUI y 2 MUI (polvo)."],
+  dosisTxt: "Carga 9 MUI; después 4,5 MUI/12 h (ajustar en insuficiencia renal).",
+  prep: ["Reconstituir y diluir en 50–100 ml de SF."],
+  admin: ["Infusión en 30–60 min."],
+  via: "periferica", luz: "comp", dlt: "SF.",
+  cuid: ["Nefrotoxicidad y neurotoxicidad."],
+  incomp: "Consultar antes de administrar en Y.",
+},
+/* ===================== NUTRICIÓN, SANGRE Y SUEROS ===================== */
+{
+  id: "npt", n: "Nutrición parenteral (NPT)", alias: ["nutrición parenteral", "NP", "NPT"],
+  g: "sol", tipo: "sol",
+  pres: ["Bolsa preparada por farmacia (o comercial tricameral)."],
+  via: "central", viaTxt: "Vía central (osmolaridad > 900 mOsm/L). La parenteral periférica (< 900 mOsm/L) admite vía periférica.",
+  luz: "excl", dlt: "—",
+  admin: ["Luz exclusiva (habitualmente la medial del CVC).", "Sin extracciones, sin medicación y sin medir PVC por esa luz.", "No añadir nada a la bolsa en la unidad.", "Filtro en línea: 1,2 µm si lleva lípidos; 0,22 µm si no.", "Bolsa y sistema: cambiar cada 24 h."],
+  cuid: ["Glucemia capilar según protocolo.", "Si hay que pararla bruscamente, avisar (riesgo de hipoglucemia; a veces se pone SG10%).", "Vigilar signos de infección del catéter."],
+  incomp: "No administrar nada por la misma luz.",
+},
+{
+  id: "sangre", n: "Sangre y hemoderivados", alias: ["transfusión", "concentrado de hematíes", "plasma", "plaquetas"],
+  g: "sol", tipo: "sol",
+  pres: ["Concentrado de hematíes, plasma, plaquetas. (Para compatibilidad de grupos, ver HemoterapiApp.)"],
+  via: "periferica", viaTxt: "Periférica (≥ 20 G) o la luz de mayor calibre del CVC (distal).",
+  luz: "excl", dlt: "Solo SF.",
+  admin: ["Equipo con filtro de 170–200 µm.", "No mezclar con nada más que SF: el SG5% hemoliza y el Ringer (calcio) coagula.", "Cambiar el equipo tras cada unidad o cada 4 h."],
+  cuid: ["Doble identificación del paciente y la unidad junto a la cama.", "Constantes antes, a los 15 min y al final; vigilar reacciones."],
+  incomp: "Cualquier fármaco, SG5% y soluciones con calcio.",
+},
+{
+  id: "sueros", n: "Sueroterapia de mantenimiento", alias: ["sueros", "fluidos", "cristaloides", "SF", "Ringer"],
+  g: "sol", tipo: "sol",
+  pres: ["SF 0,9 %, glucosalino, SG5%, Ringer lactato, soluciones balanceadas (Plasmalyte, Isofundin)."],
+  via: "periferica", viaTxt: "Periférica o central.", luz: "comp", dlt: "—",
+  admin: ["Suele ir por la luz distal y sirve de «arrastre» para medicación compatible."],
+  cuid: ["Si arrastra fármacos, los cambios de ritmo del suero cambian la cantidad de fármaco que entra."],
+  incomp: "Ringer y soluciones con calcio: no con ceftriaxona ni con sangre.",
+},
+];
+
+/* =====================================================================
+   COMPATIBILIDAD EN Y (misma luz, contacto breve)
+   Criterio CONSERVADOR: solo se marca «compatible» cuando hay datos
+   consistentes. Lo que no aparece = sin datos / contradictorio = NO MEZCLAR.
+   Los resultados dependen de concentración y diluyente. Validar con
+   Farmacia (Stabilis, Trissel's, King Guide).
+   ===================================================================== */
+const COMPAT_C = [
+  // catecolaminas entre sí y con vasopresina / milrinona
+  "noradrenalina|adrenalina", "noradrenalina|dobutamina", "noradrenalina|dopamina", "adrenalina|dobutamina",
+  "adrenalina|dopamina", "dobutamina|dopamina",
+  "vasopresina|noradrenalina", "vasopresina|adrenalina", "vasopresina|dobutamina", "vasopresina|dopamina",
+  "milrinona|noradrenalina", "milrinona|adrenalina", "milrinona|dobutamina", "milrinona|dopamina",
+  // levosimendán (ficha técnica)
+  "levosimendan|furosemida", "levosimendan|nitroglicerina",
+  // nitroglicerina
+  "nitroglicerina|noradrenalina", "nitroglicerina|dobutamina", "nitroglicerina|dopamina", "nitroglicerina|heparina",
+  "nitroglicerina|midazolam", "nitroglicerina|fentanilo", "nitroglicerina|morfina", "nitroglicerina|furosemida",
+  "nitroglicerina|amiodarona", "nitroglicerina|potasio", "nitroglicerina|milrinona", "nitroglicerina|propofol",
+  // catecolaminas con sedoanalgesia
+  "noradrenalina|midazolam", "adrenalina|midazolam", "dobutamina|midazolam", "dopamina|midazolam",
+  "noradrenalina|fentanilo", "adrenalina|fentanilo", "dobutamina|fentanilo", "dopamina|fentanilo",
+  "noradrenalina|morfina", "adrenalina|morfina", "dobutamina|morfina", "dopamina|morfina",
+  "noradrenalina|remifentanilo", "noradrenalina|propofol", "dopamina|propofol",
+  "noradrenalina|cisatracurio", "dobutamina|cisatracurio", "dopamina|cisatracurio",
+  "vasopresina|midazolam", "milrinona|midazolam", "milrinona|fentanilo", "milrinona|morfina",
+  // catecolaminas con otros
+  "noradrenalina|potasio", "adrenalina|potasio", "dobutamina|potasio", "dopamina|potasio", "milrinona|potasio",
+  "noradrenalina|heparina", "adrenalina|heparina", "dopamina|heparina", "milrinona|heparina",
+  "noradrenalina|amiodarona", "dobutamina|amiodarona", "dopamina|amiodarona",
+  "noradrenalina|insulina", "noradrenalina|esmolol", "dobutamina|esmolol", "dopamina|esmolol",
+  "dobutamina|labetalol", "dopamina|labetalol",
+  // dexmedetomidina (compatible con la mayoría de lo probado)
+  "dexmedetomidina|noradrenalina", "dexmedetomidina|adrenalina", "dexmedetomidina|dobutamina", "dexmedetomidina|dopamina",
+  "dexmedetomidina|vasopresina", "dexmedetomidina|milrinona", "dexmedetomidina|nitroglicerina",
+  "dexmedetomidina|midazolam", "dexmedetomidina|fentanilo", "dexmedetomidina|morfina", "dexmedetomidina|remifentanilo",
+  "dexmedetomidina|propofol", "dexmedetomidina|ketamina", "dexmedetomidina|cisatracurio", "dexmedetomidina|rocuronio",
+  "dexmedetomidina|heparina", "dexmedetomidina|insulina", "dexmedetomidina|furosemida", "dexmedetomidina|potasio",
+  "dexmedetomidina|amiodarona", "dexmedetomidina|esmolol", "dexmedetomidina|labetalol", "dexmedetomidina|magnesio",
+  // sedoanalgesia entre sí
+  "midazolam|fentanilo", "midazolam|morfina", "midazolam|remifentanilo", "midazolam|ketamina", "midazolam|cisatracurio",
+  "fentanilo|propofol", "fentanilo|ketamina", "fentanilo|cisatracurio", "remifentanilo|propofol", "propofol|ketamina",
+  "morfina|propofol", "morfina|ketamina",
+  // midazolam con otros
+  "midazolam|heparina", "midazolam|insulina", "midazolam|potasio", "midazolam|amiodarona", "midazolam|labetalol", "midazolam|esmolol",
+  // opioides con otros
+  "fentanilo|heparina", "fentanilo|potasio", "fentanilo|furosemida", "fentanilo|amiodarona", "fentanilo|esmolol", "fentanilo|labetalol",
+  "morfina|heparina", "morfina|furosemida", "morfina|potasio", "morfina|insulina", "morfina|amiodarona", "morfina|esmolol", "morfina|labetalol",
+  "propofol|heparina",
+  // amiodarona
+  "amiodarona|potasio", "amiodarona|insulina",
+  // heparina, insulina, potasio, magnesio, furosemida
+  "heparina|insulina", "heparina|potasio", "heparina|furosemida", "heparina|esmolol", "heparina|magnesio",
+  "insulina|potasio", "insulina|magnesio",
+  "potasio|furosemida", "potasio|esmolol", "potasio|labetalol", "potasio|magnesio", "potasio|cisatracurio", "potasio|bicarbonato",
+  "furosemida|bicarbonato",
+  "cisatracurio|midazolam",
+];
+const COMPAT_I = [
+  // alcalinos frente a catecolaminas y otros
+  "bicarbonato|noradrenalina", "bicarbonato|adrenalina", "bicarbonato|dobutamina", "bicarbonato|dopamina", "bicarbonato|isoprenalina",
+  "bicarbonato|midazolam", "bicarbonato|amiodarona", "bicarbonato|cisatracurio", "bicarbonato|magnesio", "bicarbonato|esmolol",
+  "bicarbonato|labetalol", "bicarbonato|calcio", "bicarbonato|milrinona",
+  "furosemida|noradrenalina", "furosemida|adrenalina", "furosemida|dobutamina", "furosemida|dopamina", "furosemida|milrinona",
+  "furosemida|midazolam", "furosemida|amiodarona", "furosemida|labetalol", "furosemida|esmolol", "furosemida|cisatracurio", "furosemida|rocuronio",
+  // amiodarona
+  "amiodarona|heparina", "amiodarona|nitroprusiato",
+  // propofol
+  "propofol|cisatracurio", "propofol|magnesio", "propofol|calcio",
+  // pantoprazol
+  "pantoprazol|midazolam",
+  // calcio
+  "calcio|ceftriaxona",
+];
+/* Fenitoína: incompatible con todo. NPT, sangre y nitroprusiato: luz exclusiva. */
+
+/* =====================================================================
+   VÍAS: luces del catéter y su uso habitual (ajustable al protocolo)
+   ===================================================================== */
+const LUCES_CVC = {
+  1: [{ k: "unica", n: "Luz única" }],
+  2: [{ k: "distal", n: "Distal" }, { k: "proximal", n: "Proximal" }],
+  3: [{ k: "distal", n: "Distal" }, { k: "medial", n: "Medial" }, { k: "proximal", n: "Proximal" }],
+  4: [{ k: "distal", n: "Distal" }, { k: "medial", n: "Medial" }, { k: "proximal", n: "Proximal" }, { k: "cuarta", n: "4.ª luz" }],
+  5: [{ k: "distal", n: "Distal" }, { k: "medial", n: "Medial" }, { k: "proximal", n: "Proximal" }, { k: "cuarta", n: "4.ª luz" }, { k: "quinta", n: "5.ª luz" }],
+};
+
+/* =====================================================================
+   FUENTES: ficha técnica de la AEMPS (CIMA) con la que se contrastó cada
+   fármaco (secciones 4.2, 6.3 y 6.6), consultada el 02/12/2026.
+   [nº de registro, medicamento]. Los fármacos sin entrada están
+   pendientes de contrastar.
+   ===================================================================== */
+const FUENTES = {
+  noradrenalina: [62002, "Noradrenalina B. Braun 0,5 mg/ml (y composición de Aguettant, Kalceks y Altan)"],
+  dobutamina: [85914, "Dobutamina Hikma 12,5 mg/ml"],
+  vasopresina: [83405, "Empressin 20 UI/ml"],
+  isoprenalina: [47131, "Aleudrina 0,2 mg/ml"],
+  milrinona: [58849, "Corotrope 1 mg/ml"],
+  levosimendan: [64154, "Simdax 2,5 mg/ml"],
+  amiodarona: [54723, "Trangorex 150 mg/3 ml"],
+  labetalol: [89082, "Labetalol S.A.L.F. 5 mg/ml"],
+  esmolol: [72349, "Brevibloc 10 mg/ml"],
+  nitroprusiato: [54575, "Nitroprussiat Fides 50 mg"],
+  propofol: [84394, "Propofol Baxter 10 mg/ml"],
+  midazolam: [63936, "Midazolam Normon 1 mg/ml"],
+  remifentanilo: [79906, "Remifentanilo Noridem 1 mg"],
+  morfina: [82748, "Morfina B. Braun 1 mg/ml"],
+  dexmedetomidina: [84372, "Dexmedetomidina Altan 100 mcg/ml"],
+  ketamina: [47034, "Ketolar 50 mg/ml"],
+  cisatracurio: [76000, "Cisatracurio Normon 2 mg/ml"],
+  rocuronio: [70315, "Rocuronio B. Braun 10 mg/ml"],
+  magnesio: [78350, "Sulfato de magnesio Altan 150 mg/ml"],
+  bicarbonato: [60324, "Bicarbonato sódico 1M Grifols"],
+  heparina: [58691, "Heparina sódica Rovi 1.000 UI/ml"],
+  pantoprazol: [83159, "Pantoprazol Aurovitas 40 mg"],
+  fenitoina: [65372, "Fenitoína Altan 50 mg/ml"],
+  levetiracetam: [76325, "Levetiracetam Altan 100 mg/ml"],
+  meropenem: [74304, "Meropenem Aurovit 1 g"],
+  piperacilina: [71286, "Piperacilina/tazobactam Sandoz 4 g/0,5 g"],
+  vancomicina: [85651, "Vancomicina Normon 1 g"],
+  adenosina: [86371, "Adenosina Hikma 6 mg/2 ml"],
+  atropina: [85535, "Atropina Accord 0,1 mg/ml"],
+  digoxina: [34753, "Digoxina Kern Pharma 0,25 mg/ml"],
+  terlipresina: [72359, "Glypressin 1 mg"],
+  somatostatina: [63672, "Somatostatina GP Pharm 3 mg"],
+  octreotida: [69524, "Octreotida GP-Pharm 0,1 mg/ml"],
+  hidrocortisona: [90505, "Hidrocortisona Normon 100 mg"],
+  ondansetron: [72117, "Ondansetrón Accord 2 mg/ml"],
+  metoclopramida: [89715, "Metoclopramida Basi 5 mg/ml"],
+  valproico: [68033, "Ácido valproico Altan 400 mg"],
+  lacosamida: [1231732001, "Lacosamida Adroiq 10 mg/ml"],
+  nimodipino: [58075, "Nimotop 0,2 mg/ml"],
+  haloperidol: [58345, "Haloperidol Esteve 5 mg/ml"],
+  tranexamico: [90522, "Ácido tranexámico Viatris 100 mg/ml"],
+  glicerofosfato: [64328, "Glycophos 216 mg/ml"],
+  naloxona: [69533, "Naloxona B. Braun 0,4 mg/ml"],
+  flumazenilo: [57806, "Anexate 0,5 mg/5 ml"],
+  sugammadex: [88555, "Sugammadex Aspen 100 mg/ml"],
+  protamina: [86529, "Protamina sulfato LEO Pharma 10 mg/ml"],
+  vitaminak: [27262, "Konakion 10 mg/ml"],
+  acetilcisteina: [58931, "Hidonac Antídoto 200 mg/ml"],
+  potasio: [60353, "Cloruro de potasio Braun 1 mEq/ml (existen también de 2 mEq/ml)"],
+  nitroglicerina: [57127, "Solinitrina Fuerte 5 mg/ml"],
+  furosemida: [39968, "Seguril 20 mg/2 ml"],
+  insulina: ["02230003", "Actrapid 100 UI/ml vial"],
+  dopamina: [90395, "Dopamina Basi 40 mg/ml"],
+  ceftriaxona: [62635, "Ceftriaxona Normon 1 g"],
+};
+
+</script>
+<script>
+"use strict";
+/* ============================== Utilidades ============================== */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const norm = s => String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+function fmt(n, maxDec) {
+  if (n == null || !isFinite(n)) return "—";
+  if (maxDec == null) {
+    const a = Math.abs(n);
+    maxDec = a >= 100 ? 0 : a >= 10 ? 1 : a >= 1 ? 2 : a >= 0.1 ? 3 : 4;
+  }
+  return n.toLocaleString("es-ES", { maximumFractionDigits: maxDec, useGrouping: true });
+}
+const num = v => { const x = parseFloat(String(v).replace(",", ".")); return isFinite(x) ? x : NaN; };
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch {} },
+};
+const BY = Object.fromEntries(FARMACOS.map(d => [d.id, d]));
+
+/* ======================== Compatibilidad en Y ======================== */
+const pairKey = (a, b) => [a, b].sort().join("|");
+const SET_C = new Set(COMPAT_C.map(p => pairKey(...p.split("|"))));
+const SET_I = new Set(COMPAT_I.map(p => pairKey(...p.split("|"))));
+const EXCLUSIVOS = new Set(["npt", "sangre", "nitroprusiato", "fenitoina", "anfotericina", "nimodipino", "valproico"]);
+function compat(a, b) {
+  if (a === b) return "S";
+  if (a === "fenitoina" || b === "fenitoina") return "I";
+  const k = pairKey(a, b);
+  if (SET_I.has(k)) return "I";
+  if (EXCLUSIVOS.has(a) || EXCLUSIVOS.has(b)) return "X";
+  if (a === "sueros" || b === "sueros") return (a === "ceftriaxona" || b === "ceftriaxona") ? "V" : "C";
+  if (SET_C.has(k)) return "C";
+  return "V";
+}
+const COMPAT_TXT = {
+  C: ["✓", "Compatible en Y", "Hay datos consistentes de compatibilidad en Y a concentraciones habituales. Vigila igualmente turbidez o precipitado."],
+  I: ["✕", "Incompatible", "No los mezcles ni en la misma luz. Si no hay otra opción, lava la vía con SF antes y después y no los pases a la vez."],
+  V: ["?", "Sin datos suficientes: no mezclar", "No hay datos fiables o son contradictorios. Usa luces distintas o consulta con Farmacia."],
+  X: ["!", "Requiere luz exclusiva", "Uno de los dos debe ir por una luz propia (NPT, sangre, nitroprusiato, fenitoína, anfotericina)."],
+  S: ["=", "Es el mismo fármaco", ""],
+};
+
+/* ============================ Unidades ============================ */
+const AMT = { mcg: { fam: "mass", f: 0.001 }, mg: { fam: "mass", f: 1 }, g: { fam: "mass", f: 1000 }, UI: { fam: "UI", f: 1 }, mEq: { fam: "mEq", f: 1 } };
+/* toH: convierte la dosis a «unidad base por hora» (mg/h, UI/h o mEq/h) */
+const UNITS = {
+  "mcg/kg/min": { fam: "mass", kg: true, k: 0.06 },
+  "mcg/kg/h":   { fam: "mass", kg: true, k: 0.001 },
+  "mg/kg/h":    { fam: "mass", kg: true, k: 1 },
+  "mcg/min":    { fam: "mass", k: 0.06 },
+  "mcg/h":      { fam: "mass", k: 0.001 },
+  "mg/min":     { fam: "mass", k: 60 },
+  "mg/h":       { fam: "mass", k: 1 },
+  "mg/24h":     { fam: "mass", k: 1 / 24 },
+  "g/h":        { fam: "mass", k: 1000 },
+  "UI/min":     { fam: "UI", k: 60 },
+  "UI/h":       { fam: "UI", k: 1 },
+  "UI/kg/h":    { fam: "UI", kg: true, k: 1 },
+  "mEq/h":      { fam: "mEq", k: 1 },
+};
+const BASE = { mass: "mg", UI: "UI", mEq: "mEq" };
+function factor(unit, kg) { const u = UNITS[unit]; return u.k * (u.kg ? kg : 1); }
+function concText(c, u, v) {
+  const per = c / v;
+  if (u === "mg" && per < 1) return `${fmt(per)} mg/ml = <b>${fmt(per * 1000)} mcg/ml</b>`;
+  if (u === "mcg" && per >= 1000) return `${fmt(per)} mcg/ml = <b>${fmt(per / 1000)} mg/ml</b>`;
+  if (u === "g") return `${fmt(per)} g/ml = <b>${fmt(per * 1000)} mg/ml</b>`;
+  return `<b>${fmt(per)} ${u}/ml</b>`;
+}
+const VIA = {
+  central: ["bad", "Vía central"],
+  "central-pref": ["warn", "Central preferente"],
+  periferica: ["ok", "Periférica válida"],
+};
+const FLAGS = { foto: ["info", "Fotoproteger"], nevera: ["info", "Nevera 2–8 °C"], noPVC: ["warn", "Sistema sin PVC"], filtro: ["info", "Filtro"] };
+function tagsHTML(d, full) {
+  const t = [];
+  if (d.riesgo) t.push(`<span class="tag bad">Alto riesgo</span>`);
+  if (d.luz === "vaso") t.push(`<span class="tag vaso">Luz de vasoactivos</span>`);
+  if (d.luz === "excl") t.push(`<span class="tag warn">Luz exclusiva</span>`);
+  if (full && d.via) { const v = VIA[d.via]; t.push(`<span class="tag ${v[0]}">${v[1]}</span>`); }
+  else if (d.via === "central") t.push(`<span class="tag bad">Vía central</span>`);
+  if (full) for (const f of d.flags || []) t.push(`<span class="tag ${FLAGS[f][0]}">${FLAGS[f][1]}</span>`);
+  return t.length ? `<div class="tags">${t.join("")}</div>` : "";
+}
+
+/* ============================ Lista de fármacos ============================ */
+let grupoSel = "todos";
+function renderChips() {
+  const CHIP = { vaso: "Vasoactivos", hta: "Antiarrítmicos / HTA", sed: "Sedoanalgesia", bnm: "Relajantes", elec: "Electrolitos", neuro: "Neurología", dig: "Digestivo y corticoides", otros: "Insulina, heparina…", antid: "Antídotos", abx: "Antimicrobianos", sol: "NPT, sangre, sueros" };
+  const g = [["todos", "Todos"], ...Object.keys(GRUPOS).map(k => [k, CHIP[k] || GRUPOS[k]])];
+  $("#gchips").innerHTML = g.map(([k, v]) => `<button type="button" class="chip" data-g="${k}" aria-pressed="${k === grupoSel}">${esc(v)}</button>`).join("");
+}
+function subline(d) {
+  if (d.dil) { const s = d.dil.find(x => x.std) || d.dil[0]; return `${fmt(s.c)} ${s.u} en ${fmt(s.v)} ml · ${d.dosis ? d.dosis.min === d.dosis.max ? fmt(d.dosis.min) : fmt(d.dosis.min) + "–" + fmt(d.dosis.max) : ""} ${d.dosis ? d.dosis.u : ""}`; }
+  if (d.dosisTxt) return d.dosisTxt;
+  return (d.pres || [""])[0];
+}
+function renderList() {
+  const q = norm($("#q").value.trim());
+  const match = d => !q || norm([d.n, ...(d.alias || [])].join(" ")).includes(q);
+  const items = FARMACOS.filter(d => (grupoSel === "todos" || d.g === grupoSel) && match(d));
+  if (!items.length) { $("#dlist").innerHTML = `<div class="empty">No hay resultados para «${esc($("#q").value)}».<br><span class="small">Prueba con el principio activo o el nombre comercial.</span></div>`; return; }
+  let html = "";
+  for (const [gk, gn] of Object.entries(GRUPOS)) {
+    const its = items.filter(d => d.g === gk).sort((a, b) => a.n.localeCompare(b.n, "es"));
+    if (!its.length) continue;
+    html += `<div class="ghead">${esc(gn)}</div><div class="dlist">` + its.map(d => `
+      <button type="button" class="ditem" data-id="${d.id}">
+        <div class="dmain"><div class="dn">${esc(d.n)}</div><div class="ds">${esc(subline(d))}</div>${tagsHTML(d)}</div>
+        <svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 6 6 6-6 6"/></svg>
+      </button>`).join("") + `</div>`;
+  }
+  $("#dlist").innerHTML = html;
+}
+
+/* ================================ Ficha ================================ */
+function ul(arr) { return arr && arr.length ? `<ul>${arr.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""; }
+function block(title, body) { return body ? `<div class="card"><div class="sec-t">${title}</div>${body}</div>` : ""; }
+function renderFicha(id) {
+  const d = BY[id];
+  if (!d) { go("farmacos"); return; }
+  const calc = d.tipo === "perf" && d.dil;
+  let h = `<button type="button" class="back" data-back>‹ Fármacos</button>
+    <div class="fhead"><div><h2>${esc(d.n)}</h2><div class="muted small">${esc(GRUPOS[d.g])}${d.alias && d.alias.length ? " · " + esc(d.alias.join(", ")) : ""}</div>${tagsHTML(d, true)}</div>
+    ${calc ? `<a class="btn" href="#calc/${d.id}">Calcular perfusión</a>` : ""}</div>`;
+  if (d.riesgo) h += `<div class="alert bad small"><b>Medicamento de alto riesgo</b>Doble chequeo independiente de la preparación y de la programación de la bomba.</div>`;
+  if (d.tipo === "abx") h += `<div class="alert info small"><b>Dosis orientativas</b>Adulto con función renal normal. Ajusta siempre a la prescripción, la función renal y los niveles.</div>`;
+  h += block("Presentación", ul(d.pres));
+  let prep = "";
+  if (d.dil) {
+    prep += `<div class="tscroll"><table class="tbl"><thead><tr><th>Dilución</th><th>Concentración</th></tr></thead><tbody>` +
+      d.dil.map(x => `<tr class="${x.std ? "std" : ""}"><td><b>${fmt(x.c)} ${x.u} en ${fmt(x.v)} ml</b>${x.std ? ` <span class="tag ok">Habitual</span>` : ""}<div class="muted small">${esc(x.l)} · ${esc(x.d)}</div></td><td class="num">${concText(x.c, x.u, x.v)}</td></tr>`).join("") +
+      `</tbody></table></div><p class="small muted">Diluciones frecuentes en UCI españolas. Usa la de tu protocolo.</p>`;
+  }
+  prep += ul(d.prep);
+  h += block("Preparación", prep);
+  let dos = "";
+  if (d.dosis) dos += `<p><b>${d.dosis.min === d.dosis.max ? fmt(d.dosis.min) : fmt(d.dosis.min) + " – " + fmt(d.dosis.max)} ${esc(d.dosis.u)}</b></p><p>${esc(d.dosis.txt)}</p>`;
+  if (d.dosisTxt) dos += `<p>${esc(d.dosisTxt)}</p>`;
+  if (d.carga) dos += `<p><b>Bolo / carga:</b> ${esc(d.carga)}</p>`;
+  h += block("Dosis", dos);
+  let adm = `<dl class="kv">`;
+  if (d.via) adm += `<dt>Vía</dt><dd>${VIA[d.via][1]}${d.viaTxt ? ". " + esc(d.viaTxt) : ""}</dd>`;
+  if (d.luz) adm += `<dt>Luz</dt><dd>${d.luz === "vaso" ? "Luz de vasoactivos (sin bolos ni extracciones). Puede compartirla con otros vasoactivos compatibles." : d.luz === "excl" ? "Exclusiva: no compartir con otros fármacos." : "Puede compartir luz con fármacos compatibles (ver abajo)."}</dd>`;
+  if (d.dlt) adm += `<dt>Diluyente</dt><dd>${esc(d.dlt)}</dd>`;
+  if (d.estab) adm += `<dt>Estabilidad</dt><dd>${esc(d.estab)}</dd>`;
+  adm += `</dl>` + ul(d.admin);
+  h += block("Administración", adm);
+  // Compatibilidad
+  let cp = "";
+  const others = FARMACOS.filter(o => o.id !== d.id && (o.tipo !== "abx" || o.id === "ceftriaxona"));
+  const C = others.filter(o => compat(d.id, o.id) === "C" && o.id !== "sueros");
+  const I = others.filter(o => compat(d.id, o.id) === "I");
+  if (d.id === "fenitoina") cp += `<p><b>Incompatible con todo</b> salvo SF.</p>`;
+  else {
+    if (C.length) cp += `<p class="small muted" style="margin-bottom:4px">Compatible en Y con:</p><div class="clist">${C.map(o => `<a class="tag ok" href="#f/${o.id}">${esc(o.n)}</a>`).join("")}</div>`;
+    if (I.length) cp += `<p class="small muted" style="margin:10px 0 4px">Incompatible con:</p><div class="clist">${I.map(o => `<a class="tag bad" href="#f/${o.id}">${esc(o.n)}</a>`).join("")}</div>`;
+  }
+  if (d.incomp) cp += `<p style="margin-top:10px">${esc(d.incomp)}</p>`;
+  if (cp) cp += `<p class="small muted">Lo que no aparece como compatible: no mezclar sin consultar.</p>`;
+  h += block("Compatibilidad", cp);
+  h += block("Cuidados de enfermería", ul(d.cuid));
+  const fu = typeof FUENTES !== "undefined" && FUENTES[d.id];
+  h += fu
+    ? `<p class="fsrc ok">✓ Contrastado con la ficha técnica de <a href="https://cima.aemps.es/cima/dochtml/ft/${fu[0]}/FT_${fu[0]}.html" target="_blank" rel="noopener">${esc(fu[1])}</a> (AEMPS-CIMA, nº ${fu[0]}). Otras marcas pueden diferir: mira la ficha del envase que uses.</p>`
+    : `<p class="fsrc">Pendiente de contrastar con la ficha técnica. Datos de práctica habitual: verifica con tu protocolo.</p>`;
+  $("#v-ficha").innerHTML = h;
+}
+
+/* ============================== Calculadora ============================== */
+const PERF = FARMACOS.filter(d => d.tipo === "perf" && d.dil && d.dosis);
+const cs = { id: PERF[0].id, dil: 0, mode: "d2r", unit: null };
+function fillCalcDrugs() {
+  let h = `<option value="__manual">— Otro fármaco (manual) —</option>`;
+  for (const [gk, gn] of Object.entries(GRUPOS)) {
+    const its = PERF.filter(d => d.g === gk);
+    if (its.length) h += `<optgroup label="${esc(gn)}">` + its.map(d => `<option value="${d.id}">${esc(d.n)}</option>`).join("") + `</optgroup>`;
+  }
+  $("#cDrug").innerHTML = h;
+}
+function setCalcDrug(id) {
+  cs.id = id;
+  const d = BY[id];
+  $("#cDrug").value = d ? id : "__manual";
+  let h = "";
+  if (d) {
+    const si = Math.max(0, d.dil.findIndex(x => x.std));
+    cs.dil = si;
+    h = d.dil.map((x, i) => `<option value="${i}">${esc(x.l)}: ${fmt(x.c)} ${x.u} en ${fmt(x.v)} ml</option>`).join("");
+    cs.unit = d.dosis.u;
+  } else { cs.dil = "custom"; cs.unit = "mcg/kg/min"; }
+  h += `<option value="custom">Personalizada…</option>`;
+  $("#cDil").innerHTML = h;
+  $("#cDil").value = String(cs.dil);
+  if (d) { const x = d.dil[cs.dil]; $("#cAmt").value = x.c; $("#cAmtU").value = x.u; $("#cVol").value = x.v; }
+  $("#cVal").value = d && cs.mode === "d2r" ? "" : "";
+  fillUnits();
+  calc();
+}
+function curDil() {
+  const d = BY[cs.id];
+  if (cs.dil !== "custom" && d) return d.dil[cs.dil];
+  return { c: num($("#cAmt").value), u: $("#cAmtU").value, v: num($("#cVol").value) };
+}
+function fillUnits() {
+  const x = curDil();
+  const fam = AMT[x.u].fam;
+  const units = Object.keys(UNITS).filter(u => UNITS[u].fam === fam);
+  if (!units.includes(cs.unit)) cs.unit = units[0];
+  $("#cUnit").innerHTML = units.map(u => `<option ${u === cs.unit ? "selected" : ""}>${u}</option>`).join("");
+}
+function calc() {
+  const d = BY[cs.id];
+  const x = curDil();
+  $("#cCustom").hidden = cs.dil !== "custom";
+  const okDil = x.c > 0 && x.v > 0;
+  $("#cConc").innerHTML = okDil ? `<div class="conc"><span>Concentración</span><span>${concText(x.c, x.u, x.v)}</span></div>` : "";
+  const u = UNITS[cs.unit];
+  $("#cWrapKg").hidden = !u.kg;
+  const kg = num($("#cKg").value);
+  $("#cValLbl").textContent = cs.mode === "d2r" ? `Dosis (${cs.unit})` : "Ritmo (ml/h)";
+  const val = num($("#cVal").value);
+  const out = $("#cOut");
+  if (!okDil) { out.innerHTML = `<div class="alert warn small"><b>Falta la dilución</b>Indica cantidad y volumen final.</div>`; $("#cTable").innerHTML = ""; return; }
+  if (u.kg && !(kg > 0)) { out.innerHTML = `<div class="alert info small"><b>Introduce el peso</b>Esta unidad de dosis va por kg.</div>`; $("#cTable").innerHTML = ""; return; }
+  const conc = x.c * AMT[x.u].f / x.v;          // unidad base por ml
+  const F = factor(cs.unit, kg);                 // base/h por unidad de dosis
+  renderTable(d, conc, kg);
+  if (!(val >= 0) || $("#cVal").value === "") { out.innerHTML = ""; return; }
+  let rate, dose;
+  if (cs.mode === "d2r") { dose = val; rate = dose * F / conc; } else { rate = val; dose = rate * conc / F; }
+  const baseH = rate * conc;
+  let h = `<div class="result">`;
+  if (cs.mode === "d2r") h += `<div class="big">${fmt(rate, rate < 1 ? 2 : 1)} <small>ml/h</small></div><div class="sub">para ${fmt(dose)} ${cs.unit}${u.kg ? ` con ${fmt(kg)} kg` : ""}</div>`;
+  else h += `<div class="big">${fmt(dose)} <small>${cs.unit}</small></div><div class="sub">a ${fmt(rate)} ml/h${u.kg ? ` con ${fmt(kg)} kg` : ""}</div>`;
+  // equivalencias
+  const fam = UNITS[cs.unit].fam;
+  const EQ = { mass: u.kg ? ["mcg/min", "mg/h"] : ["mcg/min", "mg/h", "mg/24h"], UI: ["UI/min", "UI/h"], mEq: [] };
+  const eq = EQ[fam].filter(k => k !== cs.unit);
+  if (eq.length && baseH > 0) h += `<div class="sub">Equivale a: ${eq.map(k => `${fmt(baseH / factor(k, kg))} ${k}`).join(" · ")}</div>`;
+  if (rate > 0) {
+    const min = Math.round(x.v / rate * 60), hh = Math.floor(min / 60), mm = min % 60;
+    h += `<div class="sub">La ${x.v <= 60 ? "jeringa" : "bolsa"} de ${fmt(x.v)} ml dura ≈ ${hh ? hh + " h" + (mm ? " " + mm + " min" : "") : mm + " min"}</div>`;
+  }
+  h += `</div>`;
+  if (d && cs.unit === d.dosis.u && dose > 0 && (dose < d.dosis.min * 0.999 || dose > d.dosis.max * 1.001))
+    h += `<div class="alert warn small"><b>Fuera del rango habitual</b>Rango orientativo ${fmt(d.dosis.min)}–${fmt(d.dosis.max)} ${d.dosis.u}. Comprueba la prescripción y el cálculo.</div>`;
+  if (rate > 0 && rate < 1) h += `<div class="alert info small"><b>Ritmo muy bajo</b>Con menos de 1 ml/h, pequeños cambios o el arrastre de otras perfusiones alteran mucho la dosis. Valora una dilución menos concentrada.</div>`;
+  if (rate > 100) h += `<div class="alert warn small"><b>Ritmo muy alto</b>Revisa la concentración elegida.</div>`;
+  out.innerHTML = h;
+}
+function niceSteps(min, max) {
+  if (!(max > min)) return [min];
+  const n = 8, raw = [];
+  for (let i = 0; i < n; i++) raw.push(min + (max - min) * i / (n - 1));
+  return [...new Set(raw.map(v => +v.toPrecision(2)))];
+}
+function renderTable(d, conc, kg) {
+  if (!d || cs.unit !== d.dosis.u || d.dosis.min === d.dosis.max) { $("#cTable").innerHTML = ""; return; }
+  const F = factor(cs.unit, kg);
+  const rows = niceSteps(d.dosis.min, d.dosis.max).map(v => `<tr><td class="num">${fmt(v)} ${cs.unit}</td><td class="num"><b>${fmt(v * F / conc, 1)}</b> ml/h</td></tr>`).join("");
+  $("#cTable").innerHTML = `<details class="acc"><summary>Tabla rápida de ritmos (${esc(d.n)})</summary><div class="in"><p class="small muted" style="margin-top:0">Con la dilución elegida${UNITS[cs.unit].kg ? ` y ${fmt(kg)} kg` : ""}.</p><table class="tbl"><thead><tr><th>Dosis</th><th>Ritmo</th></tr></thead><tbody>${rows}</tbody></table></div></details>`;
+}
+function initCalc() {
+  fillCalcDrugs();
+  $("#cDrug").addEventListener("change", e => setCalcDrug(e.target.value));
+  $("#cDil").addEventListener("change", e => {
+    cs.dil = e.target.value === "custom" ? "custom" : +e.target.value;
+    const d = BY[cs.id];
+    if (d && cs.dil !== "custom") { const x = d.dil[cs.dil]; $("#cAmt").value = x.c; $("#cAmtU").value = x.u; $("#cVol").value = x.v; }
+    fillUnits(); calc();
+  });
+  $("#cAmtU").addEventListener("change", () => { fillUnits(); calc(); });
+  $("#cUnit").addEventListener("change", e => { cs.unit = e.target.value; calc(); });
+  for (const s of ["#cAmt", "#cVol", "#cKg", "#cVal"]) $(s).addEventListener("input", calc);
+  const setMode = m => { cs.mode = m; $("#mD2R").setAttribute("aria-pressed", m === "d2r"); $("#mR2D").setAttribute("aria-pressed", m === "r2d"); $("#cVal").value = ""; calc(); $("#cVal").focus(); };
+  $("#mD2R").addEventListener("click", () => setMode("d2r"));
+  $("#mR2D").addEventListener("click", () => setMode("r2d"));
+  setCalcDrug("noradrenalina");
+  // Otras calculadoras
+  const inter = () => { const v = num($("#iVol").value), m = num($("#iMin").value); $("#iOut").innerHTML = v > 0 && m > 0 ? `<div class="big">${fmt(v / m * 60, 1)} <small>ml/h</small></div><div class="sub">${fmt(v)} ml en ${fmt(m)} min</div>` : `<div class="sub">Introduce volumen y tiempo</div>`; };
+  const gotas = () => { const v = num($("#gVol").value), hh = num($("#gH").value), f = num($("#gF").value); $("#gOut").innerHTML = v > 0 && hh > 0 ? `<div class="big">${fmt(v * f / (hh * 60), 0)} <small>${f === 60 ? "microgotas" : "gotas"}/min</small></div><div class="sub">= ${fmt(v / hh, 1)} ml/h</div>` : `<div class="sub">Introduce volumen y tiempo</div>`; };
+  const bolo = () => { const dd = num($("#bDose").value), k = num($("#bKg").value), c = num($("#bConc").value); const mg = dd * k; $("#bOut").innerHTML = mg > 0 ? `<div class="big">${fmt(mg)} <small>mg</small></div>` + (c > 0 ? `<div class="sub">= <b>${fmt(mg / c, 2)} ml</b> de una solución de ${fmt(c)} mg/ml</div>` : `<div class="sub">Añade la concentración para saber los ml</div>`) : `<div class="sub">Introduce dosis y peso</div>`; };
+  for (const s of ["#iVol", "#iMin"]) $(s).addEventListener("input", inter);
+  for (const s of ["#gVol", "#gH", "#gF"]) $(s).addEventListener("input", gotas);
+  for (const s of ["#bDose", "#bKg", "#bConc"]) $(s).addEventListener("input", bolo);
+  inter(); gotas(); bolo();
+}
+
+/* ============================== Planificador de luces ============================== */
+const PLAN_ITEMS = FARMACOS.filter(d => d.tipo === "perf" || d.tipo === "sol" || d.id === "fenitoina");
+const sel = new Set();
+function renderPicker() {
+  const q = norm($("#pQ").value.trim());
+  const its = PLAN_ITEMS.filter(d => !q || norm([d.n, ...(d.alias || [])].join(" ")).includes(q)).sort((a, b) => a.n.localeCompare(b.n, "es"));
+  $("#pPick").innerHTML = its.map(d => `<label class="pick"><input type="checkbox" value="${d.id}" ${sel.has(d.id) ? "checked" : ""}><span>${esc(d.n)}</span>${d.luz === "vaso" ? `<span class="tag vaso">vasoactivo</span>` : d.luz === "excl" ? `<span class="tag warn">exclusiva</span>` : ""}</label>`).join("") || `<div class="empty small">Sin resultados</div>`;
+}
+function planificar(ids, nC, nP) {
+  const lumens = (nC ? LUCES_CVC[nC] : []).map(l => ({ ...l, central: true, items: [] }));
+  for (let i = 0; i < nP; i++) lumens.push({ k: "per", n: `Periférica ${i + 1}`, central: false, items: [] });
+  const ds = ids.map(id => BY[id]);
+  const pack = list => {
+    const bins = [];
+    for (const d of list) {
+      const b = bins.find(b => b.every(o => compat(d.id, o.id) === "C"));
+      b ? b.push(d) : bins.push([d]);
+    }
+    return bins;
+  };
+  const groups = [];
+  const excl = ds.filter(d => d.luz === "excl" || EXCLUSIVOS.has(d.id));
+  for (const d of excl) groups.push({ role: d.id === "npt" ? "npt" : d.id === "sangre" ? "sangre" : "excl", items: [d] });
+  for (const b of pack(ds.filter(d => d.luz === "vaso" && !excl.includes(d)))) groups.push({ role: "vaso", items: b });
+  for (const b of pack(ds.filter(d => d.luz === "comp" && !excl.includes(d)))) groups.push({ role: "comp", items: b });
+  const PREF = {
+    npt:    ["medial", "cuarta", "quinta", "distal", "proximal", "unica"],
+    sangre: ["distal", "per", "cuarta", "quinta", "medial", "proximal", "unica"],
+    vaso:   ["medial", "cuarta", "quinta", "distal", "proximal", "unica", "per"],
+    excl:   ["cuarta", "quinta", "distal", "per", "medial", "proximal", "unica"],
+    comp:   ["distal", "cuarta", "quinta", "per", "medial", "proximal", "unica"],
+  };
+  const ORDER = { npt: 0, sangre: 1, vaso: 2, excl: 3, comp: 4 };
+  groups.sort((a, b) => ORDER[a.role] - ORDER[b.role]);
+  const sinLuz = [];
+  for (const g of groups) {
+    const needC = g.items.some(d => d.via === "central");
+    let placed = false;
+    for (const k of PREF[g.role]) {
+      const l = lumens.find(l => l.k === k && !l.items.length && (l.central || !needC));
+      if (l) { l.items = g.items; l.role = g.role; placed = true; break; }
+    }
+    if (!placed) sinLuz.push(g);
+  }
+  return { lumens, sinLuz, ds };
+}
+const ROLE_TXT = { npt: "Nutrición parenteral: exclusiva", sangre: "Hemoderivados: solo con SF", vaso: "Vasoactivos: sin bolos ni extracciones", excl: "Luz exclusiva", comp: "Perfusiones compatibles entre sí" };
+function renderPlan() {
+  const ids = [...sel];
+  $("#pSel").innerHTML = ids.map(id => `<button type="button" class="chip" data-unsel="${id}" aria-pressed="true">${esc(BY[id].n)} ✕</button>`).join("");
+  const nC = +$("#pLuces").value, nP = +$("#pPer").value;
+  if (!ids.length) { $("#pOut").innerHTML = `<p class="empty small">Marca al menos una perfusión.</p>`; return; }
+  if (!nC && !nP) { $("#pOut").innerHTML = `<div class="alert bad"><b>Sin acceso venoso</b>Indica al menos una vía.</div>`; return; }
+  const { lumens, sinLuz, ds } = planificar(ids, nC, nP);
+  const warn = [];
+  let h = `<div class="sec-t" style="margin-top:16px">Reparto propuesto</div><div class="lumens">`;
+  for (const l of lumens) {
+    if (!l.items.length) {
+      h += `<div class="lumen free"><div class="lh"><b>${esc(l.n)}</b><span class="tag ok">Libre</span></div><div class="small muted">${l.central ? "Úsala para extracciones, bolos y medicación intermitente (antibióticos…)." : "Disponible para medicación intermitente o sueros."}</div></div>`;
+      continue;
+    }
+    const isV = l.role === "vaso";
+    h += `<div class="lumen ${isV ? "isvaso" : ""}"><div class="lh"><b>${esc(l.n)}</b>${isV ? `<span class="tag vaso">Vasoactivos</span>` : l.role === "comp" ? "" : `<span class="tag warn">Exclusiva</span>`}</div><ul>${l.items.map(d => `<li><a href="#f/${d.id}">${esc(d.n)}</a></li>`).join("")}</ul><div class="small muted" style="margin-top:4px">${ROLE_TXT[l.role]}</div></div>`;
+    if (!l.central) {
+      for (const d of l.items) {
+        if (d.luz === "vaso") warn.push(["warn", `${d.n} por periférica`, "Solo temporal: vena gruesa, vigilancia del punto cada hora y protocolo de extravasación."]);
+        else if (d.via === "central-pref") warn.push(["warn", `${d.n} por periférica`, "Mejor por vía central; si va por periférica, vigila flebitis y extravasación."]);
+      }
+    }
+  }
+  h += `</div>`;
+  if (sinLuz.length) {
+    warn.unshift(["bad", sinLuz.length > 1 ? `Faltan ${sinLuz.length} luces` : "Falta 1 luz", `Sin hueco para: ${sinLuz.map(g => g.items.map(d => d.n).join(" + ")).join("; ")}. Opciones: canalizar otra vía periférica (si el fármaco lo permite), catéter con más luces, o consultar con el médico y Farmacia si alguna perfusión puede pasar a intermitente o compartir luz.`]);
+  }
+  if (nC && !lumens.some(l => l.central && !l.items.length)) warn.push(["info", "No queda luz central libre", "Para extracciones y bolos tendrás que usar una luz sin vasoactivos ni NPT, lavando antes y después, o una vía periférica."]);
+  // pares con problemas
+  const pairs = [];
+  for (let i = 0; i < ds.length; i++) for (let j = i + 1; j < ds.length; j++) {
+    const r = compat(ds[i].id, ds[j].id);
+    if (r === "I") pairs.push(`<li><span class="tag bad">Incompatibles</span> ${esc(ds[i].n)} + ${esc(ds[j].n)}</li>`);
+  }
+  let w = warn.map(([c, t, m]) => `<div class="alert ${c} small"><b>${esc(t)}</b>${esc(m)}</div>`).join("");
+  if (pairs.length) w += `<div class="alert bad small"><b>Nunca en la misma luz</b><ul style="list-style:none;padding:0;margin:4px 0 0">${pairs.join("")}</ul></div>`;
+  w += `<p class="small muted">Propuesta orientativa: solo junta fármacos con compatibilidad comprobada. Lo que no tiene datos se separa. Ajusta al protocolo de tu unidad.</p>`;
+  $("#pOut").innerHTML = h + w;
+}
+function initPlan() {
+  renderPicker(); renderPlan();
+  $("#pQ").addEventListener("input", renderPicker);
+  $("#pPick").addEventListener("change", e => { if (e.target.type === "checkbox") { e.target.checked ? sel.add(e.target.value) : sel.delete(e.target.value); renderPlan(); } });
+  $("#pSel").addEventListener("click", e => { const b = e.target.closest("[data-unsel]"); if (b) { sel.delete(b.dataset.unsel); renderPicker(); renderPlan(); } });
+  $("#pLuces").addEventListener("change", renderPlan);
+  $("#pPer").addEventListener("change", renderPlan);
+}
+
+/* ============================== Compatibilidad ============================== */
+const X_ITEMS = FARMACOS.filter(d => d.tipo !== "abx" || d.id === "ceftriaxona").sort((a, b) => a.n.localeCompare(b.n, "es"));
+function initCompat() {
+  const opts = `<option value="">Elige…</option>` + X_ITEMS.map(d => `<option value="${d.id}">${esc(d.n)}</option>`).join("");
+  $("#xA").innerHTML = opts; $("#xB").innerHTML = opts;
+  $("#xA").addEventListener("change", renderCompat);
+  $("#xB").addEventListener("change", renderCompat);
+  renderCompat();
+}
+function renderCompat() {
+  const a = $("#xA").value, b = $("#xB").value;
+  if (a && b) {
+    const r = compat(a, b), t = COMPAT_TXT[r];
+    $("#xOut").innerHTML = `<div class="cres ${r === "S" ? "V" : r}"><div class="ic">${t[0]}</div><div><h3>${t[1]}</h3><div class="small">${esc(BY[a].n)} + ${esc(BY[b].n)}</div><p class="small" style="margin-bottom:0">${t[2]}</p></div></div>`;
+  } else $("#xOut").innerHTML = `<p class="small muted" style="margin:12px 0 0">Elige dos fármacos.</p>`;
+  const x = a || b;
+  if (!x) { $("#xList").innerHTML = ""; return; }
+  const d = BY[x];
+  const others = X_ITEMS.filter(o => o.id !== x && o.id !== "sueros");
+  const C = others.filter(o => compat(x, o.id) === "C"), I = others.filter(o => compat(x, o.id) === "I");
+  $("#xList").innerHTML = `<div class="card"><div class="sec-t">${esc(d.n)}: resumen</div>` +
+    (EXCLUSIVOS.has(x) ? `<p><b>Necesita luz exclusiva.</b></p>` : "") +
+    (C.length ? `<p class="small muted" style="margin-bottom:4px">Compatible en Y con:</p><div class="clist">${C.map(o => `<span class="tag ok">${esc(o.n)}</span>`).join("")}</div>` : `<p class="small">Sin compatibilidades comprobadas en esta base.</p>`) +
+    (I.length ? `<p class="small muted" style="margin:10px 0 4px">Incompatible con:</p><div class="clist">${I.map(o => `<span class="tag bad">${esc(o.n)}</span>`).join("")}</div>` : "") +
+    (d.incomp ? `<p class="small" style="margin-top:10px">${esc(d.incomp)}</p>` : "") + `</div>`;
+}
+
+/* ============================== Contenido estático ============================== */
+const REGLAS = [
+  ["Vasoactivos en luz propia", "No se ponen bolos, ni se extrae sangre, ni se lava esa luz: empujarías de golpe el fármaco que hay en el catéter (bolo de noradrenalina → crisis hipertensiva). Rotula la luz y la línea."],
+  ["NPT en luz exclusiva", "Sin medicación, sin extracciones y sin medir PVC por ella. Es la luz con más riesgo de infección."],
+  ["Lavado pulsátil", "Antes y después de cada medicación intermitente o extracción: 10 ml de SF con técnica «empujar-parar» y cierre con presión positiva. Usa jeringas de 10 ml o más (las pequeñas generan demasiada presión)."],
+  ["Extracciones", "Por la proximal (o la luz que indique tu protocolo). Detén unos segundos las perfusiones no vasoactivas de las otras luces, desecha los primeros 5–10 ml y lava después."],
+  ["PVC por la distal", "Sin interrumpir ni lavar la luz de vasoactivos durante la medición."],
+  ["Si no hay datos, no se mezcla", "La falta de información no significa compatible. Un precipitado puede obstruir el catéter o embolizar."],
+  ["Cuidado con el arrastre", "Si varios fármacos comparten luz, cambiar el ritmo de uno (o del suero que los arrastra) cambia lo que le llega al paciente de los demás. Usa válvulas antirreflujo y conecta el fármaco más crítico lo más cerca posible del paciente."],
+  ["Luces sin usar", "Ciérralas y mantenlas permeables con SF según protocolo (habitualmente cada 24 h)."],
+  ["Cambio de sistemas (Bacteriemia Zero)", "Equipos, alargaderas y conectores en uso continuo: no antes de 96 h y al menos cada 7 días. NPT cada 24 h; emulsiones lipídicas cada 6–12 h (propofol: 12 h). Hemoderivados: equipo nuevo con cada bolsa. Ningún puerto sin tapón."],
+  ["Nunca por la arterial", "El catéter arterial es solo para monitorizar y extraer muestras. Nunca administres medicación por él."],
+];
+const ACCESOS = [
+  ["Catéter venoso periférico", "Fluidos y fármacos no irritantes (ver «¿Puede ir por vía periférica?»). Revisión del punto en cada turno."],
+  ["Línea media (midline)", "Periférico largo (8–20 cm) con la punta en basílica o axilar: NO es central. Mismas limitaciones que una periférica (sin NPT ni vesicantes en continuo)."],
+  ["PICC", "Catéter central de inserción periférica: la punta llega a la unión cava-aurícula. Sirve para todo lo que va por central. No tomes la PA en ese brazo y lava con jeringas de ≥ 10 ml."],
+  ["CVC (yugular, subclavia, femoral)", "1–5 luces. Ver el reparto de luces arriba. Comprueba la posición por radiografía o ecografía antes de usarlo, salvo urgencia."],
+  ["Catéter de hemodiálisis (Shaldon)", "Solo para hemodiálisis/TCRR. No lo uses para medicación ni extracciones: lleva un sellado de heparina o citrato a alta concentración. Si excepcionalmente se usa, hay que aspirar el sellado antes."],
+  ["Introductor y Swan-Ganz", "Luz lateral del introductor: alto flujo (volumen). Swan-Ganz: la luz distal (arteria pulmonar) es SOLO para monitorizar, nunca infundir; la proximal (aurícula derecha) mide PVC y admite medicación; el balón se infla solo con su jeringa (1,5 ml de aire)."],
+  ["Catéter arterial", "Monitorización de PA invasiva y gasometrías. Sistema presurizado con SF a 300 mmHg. NUNCA medicación."],
+  ["Vía intraósea", "En emergencia, cuando no hay acceso venoso: admite todo lo IV, incluidos vasoactivos. Máximo 24 h."],
+];
+const GUIA = [
+  ["Cambio de jeringa de vasoactivos (relevo)", `
+    <ol>
+      <li>Prepara la nueva jeringa con la misma dilución, rotúlala y purga la línea.</li>
+      <li>Conéctala a la luz de vasoactivos (llave de tres pasos o rampa lo más cerca del paciente).</li>
+      <li>Inicia la nueva bomba al mismo ritmo sin parar la anterior. Cuando la PA empiece a subir (o tras 1–2 min), para la antigua. Si hace falta, reduce la nueva a la vez que retiras la vieja.</li>
+      <li>Vigila PA y FC en los minutos siguientes.</li>
+    </ol>
+    <p class="small muted">Programa la alarma de «fin de jeringa» con tiempo para preparar la siguiente. Algunas unidades usan el «cambio rápido» en lugar del doble bombeo: sigue tu protocolo.</p>`],
+  ["Extravasación de vasoactivos y vesicantes", `
+    <ol>
+      <li>Para la perfusión pero <b>no retires</b> el catéter todavía.</li>
+      <li>Aspira por el catéter el fármaco que puedas (2–5 ml). No lo laves.</li>
+      <li>Avisa al médico, marca la zona y eleva el miembro.</li>
+      <li>Vasoconstrictores (noradrenalina, adrenalina, dopamina): antídoto <b>fentolamina</b> 5–10 mg en 10 ml de SF infiltrada por vía subcutánea en la zona, según prescripción. Calor seco local.</li>
+      <li>Retira el catéter, reinicia el fármaco por otra vía y registra el incidente.</li>
+    </ol>`],
+  ["Medicamentos de alto riesgo y doble chequeo", `
+    <p>Errores con ellos causan daño grave. En la UCI son: <b>vasoactivos, antiarrítmicos, sedantes y opioides IV, relajantes musculares, insulina, heparina y anticoagulantes, cloruro potásico concentrado, electrolitos concentrados</b> (magnesio, calcio, bicarbonato 1 M).</p>
+    <ul>
+      <li>Doble chequeo independiente (otra enfermera calcula por su cuenta, sin ver tu resultado).</li>
+      <li>Comprueba dilución, concentración, unidad de dosis, peso y ritmo programado.</li>
+      <li>Escribe «UI», no «U»; «mcg», no «µg» a mano; nunca «,0» detrás (1,0 mg puede leerse 10 mg).</li>
+      <li>Rotula jeringas, bolsas y líneas.</li>
+    </ul>`],
+  ["Cómo se calcula el ritmo", `
+    <p><b>ml/h = dosis por hora ÷ concentración</b></p>
+    <p>Ejemplo: noradrenalina 0,1 mcg/kg/min, 70 kg, dilución 20 mg en 100 ml (200 mcg/ml):</p>
+    <ul>
+      <li>0,1 × 70 = 7 mcg/min → × 60 = 420 mcg/h</li>
+      <li>420 ÷ 200 = <b>2,1 ml/h</b></li>
+    </ul>
+    <p class="small muted">Atajos: 1 mg = 1.000 mcg · % = gramos en 100 ml (propofol 1 % = 10 mg/ml) · 1:1.000 = 1 mg/ml · 1 M de ClK o bicarbonato = 1 mEq/ml por cada «M» (ClK 2 M = 2 mEq/ml).</p>`],
+  ["Escalas que vas a oír", `
+    <ul>
+      <li><b>RASS</b>: nivel de sedación (de +4 agitado a −5 no despertable). Objetivo habitual 0 a −2.</li>
+      <li><b>BPS / ESCID</b>: dolor en paciente que no puede comunicarse.</li>
+      <li><b>CAM-ICU</b>: cribado de delirium.</li>
+      <li><b>TOF</b>: grado de relajación muscular (respuestas a 4 estímulos).</li>
+      <li><b>BIS</b>: profundidad de la sedación en paciente relajado (habitual 40–60).</li>
+    </ul>`],
+  ["Abreviaturas", `
+    <dl class="kv">
+      <dt>SF</dt><dd>Suero fisiológico (NaCl 0,9 %)</dd>
+      <dt>SG5%</dt><dd>Suero glucosado al 5 %</dd>
+      <dt>PAM</dt><dd>Presión arterial media</dd>
+      <dt>PVC</dt><dd>Presión venosa central</dd>
+      <dt>CVC</dt><dd>Catéter venoso central</dd>
+      <dt>PICC</dt><dd>Catéter central de inserción periférica</dd>
+      <dt>NPT</dt><dd>Nutrición parenteral total</dd>
+      <dt>TCRR</dt><dd>Técnicas continuas de reemplazo renal</dd>
+      <dt>En Y</dt><dd>Dos perfusiones que se juntan en la misma luz o llave</dd>
+      <dt>UI</dt><dd>Unidades internacionales</dd>
+      <dt>mEq</dt><dd>Miliequivalentes</dd>
+    </dl>`],
+  ["Fuentes recomendadas", `
+    <ul>
+      <li><b>Fichas técnicas</b>: <a href="https://cima.aemps.es" target="_blank" rel="noopener">CIMA de la AEMPS</a>. Cada ficha de la app indica con qué ficha técnica se contrastó (consulta del 02/12/2026).</li>
+      <li><b>Proyectos Zero</b> (SEMICYUC-SEEIUC, Ministerio de Sanidad): Neumonía Zero v1.2 y Bacteriemia Zero v1.0, actualización de diciembre de 2021.</li>
+      <li><b>ESICM</b>: guías de SDRA, Grasselli et al., Intensive Care Med 2023.</li>
+      <li><b>SIBICC</b>: Hawryluk et al., Intensive Care Med 2019 (TCE grave con PIC).</li>
+      <li><b>KDIGO</b>: guía de fracaso renal agudo, 2012 (dosis y anticoagulación de las TCRR).</li>
+      <li><b>Enfermería Intensiva</b> (SEEIUC): Mateos-Dávila et al., anticoagulación en TCRR, 2022.</li>
+      <li>Compatibilidad y estabilidad: Stabilis (stabilis.org); Trissel's Handbook on Injectable Drugs.</li>
+      <li>ISMP-España: lista de medicamentos de alto riesgo.</li>
+    </ul>`],
+];
+function initStatic() {
+  $("#reglas").innerHTML = REGLAS.map(([t, m], i) => `<div class="rule"><div class="n">${i + 1}</div><div><b>${esc(t)}</b><div class="small">${esc(m)}</div></div></div>`).join("");
+  $("#accesos").innerHTML = ACCESOS.map(([t, m]) => `<div class="rule"><div><b>${esc(t)}</b><div class="small">${esc(m)}</div></div></div>`).join("");
+  $("#guia").innerHTML = GUIA.map(([t, m]) => `<details class="acc"><summary>${esc(t)}</summary><div class="in">${m}</div></details>`).join("");
+}
+
+/* ================================ Navegación ================================ */
+const VIEWS = ["farmacos", "ficha", "calc", "vias", "tec", "compat", "guia"];
+function initTec() {
+  const vent = () => {
+    const t = num($("#vTalla").value), m = $("#vSex").value === "m";
+    if (!(t > 100 && t < 250)) { $("#vOut").innerHTML = `<div class="sub">Introduce la talla en cm</div>`; return; }
+    const pbw = (m ? 45.5 : 50) + 0.91 * (t - 152.4);
+    $("#vOut").innerHTML = `<div class="sub">Peso predicho</div><div class="big">${fmt(pbw, 1)} <small>kg</small></div>
+      <div class="sub">Volumen corriente: <b>4 ml/kg = ${fmt(pbw * 4, 0)} ml</b> · <b>6 ml/kg = ${fmt(pbw * 6, 0)} ml</b> · <b>8 ml/kg = ${fmt(pbw * 8, 0)} ml</b></div>`;
+  };
+  const crrt = () => {
+    const kg = num($("#rKg").value), qb = num($("#rQb").value), pre = num($("#rPre").value) || 0, post = num($("#rPost").value) || 0,
+      dial = num($("#rDial").value) || 0, net = num($("#rNet").value) || 0, hto = num($("#rHto").value);
+    const efl = pre + post + dial + net;
+    let h = "";
+    if (kg > 0 && efl > 0) {
+      const d = efl / kg;
+      h += `<div class="sub">Dosis de efluente prescrita</div><div class="big">${fmt(d, 1)} <small>ml/kg/h</small></div><div class="sub">${fmt(efl, 0)} ml/h de efluente</div>`;
+      if (d < 20) h += `<div class="alert warn small"><b>Por debajo de 20 ml/kg/h</b>La dosis entregada será aún menor por las paradas. Coméntalo con el médico.</div>`;
+    } else h += `<div class="sub">Introduce el peso y los flujos</div>`;
+    if (qb > 0 && hto >= 0 && hto < 100 && (post + net) > 0) {
+      const qp = qb * 60 * (1 - hto / 100);
+      const ff = (post + net) / (qp + pre) * 100;
+      h += `<div class="sub" style="margin-top:8px">Fracción de filtración: <b>${fmt(ff, 1)} %</b></div>`;
+      if (ff > 25) h += `<div class="alert warn small"><b>FF por encima del 25 %</b>Más riesgo de coagulación del filtro: valora con el médico subir el flujo de sangre o pasar reposición a prefiltro.</div>`;
+    }
+    $("#rOut").innerHTML = h;
+  };
+  const ppc = () => {
+    const pam = num($("#pPam").value), pic = num($("#pPic").value);
+    if (!(pam > 0) || !(pic >= 0) || $("#pPic").value === "") { $("#pccOut").innerHTML = `<div class="sub">Introduce PAM y PIC</div>`; return; }
+    const v = pam - pic;
+    let h = `<div class="sub">PPC</div><div class="big">${fmt(v, 0)} <small>mmHg</small></div>`;
+    if (pic > 22) h += `<div class="alert bad small"><b>PIC &gt; 22 mmHg</b>Avisa al médico.</div>`;
+    if (v < 60) h += `<div class="alert bad small"><b>PPC por debajo de 60 mmHg</b>Avisa al médico.</div>`;
+    else if (v > 90) h += `<div class="alert warn small"><b>PPC por encima de 90 mmHg</b>SIBICC no recomienda subirla de forma rutinaria por encima de 90.</div>`;
+    $("#pccOut").innerHTML = h;
+  };
+  for (const s of ["#vSex", "#vTalla"]) $(s).addEventListener("input", vent);
+  for (const s of ["#rKg", "#rQb", "#rPre", "#rPost", "#rDial", "#rNet", "#rHto"]) $(s).addEventListener("input", crrt);
+  for (const s of ["#pPam", "#pPic"]) $(s).addEventListener("input", ppc);
+  vent(); crrt(); ppc();
+}
+function go(v) { location.hash = v; }
+function route() {
+  const h = decodeURIComponent(location.hash.slice(1)) || "farmacos";
+  const [v, arg] = h.split("/");
+  let view = VIEWS.includes(v) ? v : v === "f" ? "ficha" : "farmacos";
+  if (view === "ficha") renderFicha(arg);
+  if (view === "calc" && arg && BY[arg]) setCalcDrug(arg);
+  for (const k of VIEWS) $("#v-" + k).hidden = k !== view;
+  const tab = view === "ficha" ? "farmacos" : view;
+  document.querySelectorAll("nav.tabs button").forEach(b => b.setAttribute("aria-current", b.dataset.go === tab ? "page" : "false"));
+  window.scrollTo(0, 0);
+}
+document.querySelector("nav.tabs").addEventListener("click", e => { const b = e.target.closest("[data-go]"); if (b) go(b.dataset.go); });
+$("#gchips").addEventListener("click", e => { const b = e.target.closest("[data-g]"); if (b) { grupoSel = b.dataset.g; renderChips(); renderList(); } });
+$("#dlist").addEventListener("click", e => { const b = e.target.closest("[data-id]"); if (b) location.hash = "f/" + b.dataset.id; });
+$("#v-ficha").addEventListener("click", e => { if (e.target.closest("[data-back]")) { history.length > 1 ? history.back() : go("farmacos"); } });
+$("#q").addEventListener("input", renderList);
+$("#btnAviso").addEventListener("click", () => $("#dlgAviso").showModal());
+$("#dlgAviso").addEventListener("close", () => store.set("uci-aviso-v2", "1"));
+window.addEventListener("hashchange", route);
+
+renderChips(); renderList(); initCalc(); initPlan(); initCompat(); initStatic(); initTec(); route();
+if (!store.get("uci-aviso-v2")) $("#dlgAviso").showModal();
+</script>
+<script>
+if ("serviceWorker" in navigator && location.protocol !== "file:") {
+  addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+}
+</script>
+</body>
+</html>
