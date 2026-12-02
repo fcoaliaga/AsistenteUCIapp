@@ -10,6 +10,7 @@
 <meta name="theme-color" content="#0d5c6b">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Crect width=%2224%22 height=%2224%22 rx=%225%22 fill=%22%230d5c6b%22/%3E%3Cpath d=%22M3 13h4l2-5 3 9 2-6 1.5 2H21%22 fill=%22none%22 stroke=%22white%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/%3E%3C/svg%3E">
 <style>
+/* Asistente UCI · estilos comunes (es / en) */
 :root{
   --bg:#f2f5f6; --surface:#ffffff; --surface2:#f7f9fa; --ink:#14212a; --muted:#5b6b74; --line:#dbe3e7;
   --accent:#0d5c6b; --accent-ink:#ffffff; --accent-soft:#e0eff1;
@@ -62,7 +63,8 @@ header.top .wrap{display:flex;align-items:center;gap:10px}
 header.top .brand{flex:1;min-width:0}
 header.top h1{font-size:1.2rem;display:flex;align-items:center;gap:8px}
 header.top p{margin:1px 0 0;font-size:.8rem;opacity:.88}
-.hbtn{background:none;border:1.5px solid currentColor;border-radius:99px;padding:6px 14px;font-size:.85rem;font-weight:600;min-height:38px;color:inherit}
+.hbtn{background:none;border:1.5px solid currentColor;border-radius:99px;padding:6px 14px;font-size:.85rem;font-weight:600;min-height:38px;color:inherit;display:inline-flex;align-items:center;text-decoration:none}
+#btnLang{padding:6px 11px}
 /* Navegación */
 nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
 nav.tabs .wrap{display:flex;padding-left:4px;padding-right:4px}
@@ -201,6 +203,7 @@ dialog h2{display:flex;align-items:center;gap:8px}
 footer.foot{text-align:center;color:var(--muted);font-size:.78rem;padding:24px 0 8px}
 @media print{nav.tabs,header.top .hbtn,.back,.noprint{display:none!important}body{background:#fff;padding:0}.card,details.acc{break-inside:avoid}}
 </style>
+<script>try{if(localStorage.getItem("uci-lang")==="en")location.replace("en.html"+location.hash)}catch(e){}</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 </head>
@@ -211,6 +214,7 @@ footer.foot{text-align:center;color:var(--muted);font-size:.78rem;padding:24px 0
       <h1><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 13h4l2.5-6 3.5 11 2.5-7 1.5 2H22"/></svg>Asistente UCI</h1>
       <p>Apoyo para enfermería de cuidados intensivos</p>
     </div>
+    <a class="hbtn" id="btnLang" data-lang="en" href="en.html" lang="en" title="English version">EN</a>
     <button class="hbtn" id="btnAviso" type="button">Aviso</button>
   </div>
 </header>
@@ -637,6 +641,171 @@ footer.foot{text-align:center;color:var(--muted);font-size:.78rem;padding:24px 0
 </dialog>
 
 <script>
+/* Asistente UCI · datos comunes a todos los idiomas: compatibilidad en Y y fuentes. */
+"use strict";
+
+/* =====================================================================
+   COMPATIBILIDAD EN Y (misma luz, contacto breve)
+   Criterio CONSERVADOR: solo se marca «compatible» cuando hay datos
+   consistentes. Lo que no aparece = sin datos / contradictorio = NO MEZCLAR.
+   Los resultados dependen de concentración y diluyente. Validar con
+   Farmacia (Stabilis, Trissel's, King Guide).
+   ===================================================================== */
+const COMPAT_C = [
+  // catecolaminas entre sí y con vasopresina / milrinona
+  "noradrenalina|adrenalina", "noradrenalina|dobutamina", "noradrenalina|dopamina", "adrenalina|dobutamina",
+  "adrenalina|dopamina", "dobutamina|dopamina",
+  "vasopresina|noradrenalina", "vasopresina|adrenalina", "vasopresina|dobutamina", "vasopresina|dopamina",
+  "milrinona|noradrenalina", "milrinona|adrenalina", "milrinona|dobutamina", "milrinona|dopamina",
+  // levosimendán (ficha técnica)
+  "levosimendan|furosemida", "levosimendan|nitroglicerina",
+  // nitroglicerina
+  "nitroglicerina|noradrenalina", "nitroglicerina|dobutamina", "nitroglicerina|dopamina", "nitroglicerina|heparina",
+  "nitroglicerina|midazolam", "nitroglicerina|fentanilo", "nitroglicerina|morfina", "nitroglicerina|furosemida",
+  "nitroglicerina|amiodarona", "nitroglicerina|potasio", "nitroglicerina|milrinona", "nitroglicerina|propofol",
+  // catecolaminas con sedoanalgesia
+  "noradrenalina|midazolam", "adrenalina|midazolam", "dobutamina|midazolam", "dopamina|midazolam",
+  "noradrenalina|fentanilo", "adrenalina|fentanilo", "dobutamina|fentanilo", "dopamina|fentanilo",
+  "noradrenalina|morfina", "adrenalina|morfina", "dobutamina|morfina", "dopamina|morfina",
+  "noradrenalina|remifentanilo", "noradrenalina|propofol", "dopamina|propofol",
+  "noradrenalina|cisatracurio", "dobutamina|cisatracurio", "dopamina|cisatracurio",
+  "vasopresina|midazolam", "milrinona|midazolam", "milrinona|fentanilo", "milrinona|morfina",
+  // catecolaminas con otros
+  "noradrenalina|potasio", "adrenalina|potasio", "dobutamina|potasio", "dopamina|potasio", "milrinona|potasio",
+  "noradrenalina|heparina", "adrenalina|heparina", "dopamina|heparina", "milrinona|heparina",
+  "noradrenalina|amiodarona", "dobutamina|amiodarona", "dopamina|amiodarona",
+  "noradrenalina|insulina", "noradrenalina|esmolol", "dobutamina|esmolol", "dopamina|esmolol",
+  "dobutamina|labetalol", "dopamina|labetalol",
+  // dexmedetomidina (compatible con la mayoría de lo probado)
+  "dexmedetomidina|noradrenalina", "dexmedetomidina|adrenalina", "dexmedetomidina|dobutamina", "dexmedetomidina|dopamina",
+  "dexmedetomidina|vasopresina", "dexmedetomidina|milrinona", "dexmedetomidina|nitroglicerina",
+  "dexmedetomidina|midazolam", "dexmedetomidina|fentanilo", "dexmedetomidina|morfina", "dexmedetomidina|remifentanilo",
+  "dexmedetomidina|propofol", "dexmedetomidina|ketamina", "dexmedetomidina|cisatracurio", "dexmedetomidina|rocuronio",
+  "dexmedetomidina|heparina", "dexmedetomidina|insulina", "dexmedetomidina|furosemida", "dexmedetomidina|potasio",
+  "dexmedetomidina|amiodarona", "dexmedetomidina|esmolol", "dexmedetomidina|labetalol", "dexmedetomidina|magnesio",
+  // sedoanalgesia entre sí
+  "midazolam|fentanilo", "midazolam|morfina", "midazolam|remifentanilo", "midazolam|ketamina", "midazolam|cisatracurio",
+  "fentanilo|propofol", "fentanilo|ketamina", "fentanilo|cisatracurio", "remifentanilo|propofol", "propofol|ketamina",
+  "morfina|propofol", "morfina|ketamina",
+  // midazolam con otros
+  "midazolam|heparina", "midazolam|insulina", "midazolam|potasio", "midazolam|amiodarona", "midazolam|labetalol", "midazolam|esmolol",
+  // opioides con otros
+  "fentanilo|heparina", "fentanilo|potasio", "fentanilo|furosemida", "fentanilo|amiodarona", "fentanilo|esmolol", "fentanilo|labetalol",
+  "morfina|heparina", "morfina|furosemida", "morfina|potasio", "morfina|insulina", "morfina|amiodarona", "morfina|esmolol", "morfina|labetalol",
+  "propofol|heparina",
+  // amiodarona
+  "amiodarona|potasio", "amiodarona|insulina",
+  // heparina, insulina, potasio, magnesio, furosemida
+  "heparina|insulina", "heparina|potasio", "heparina|furosemida", "heparina|esmolol", "heparina|magnesio",
+  "insulina|potasio", "insulina|magnesio",
+  "potasio|furosemida", "potasio|esmolol", "potasio|labetalol", "potasio|magnesio", "potasio|cisatracurio", "potasio|bicarbonato",
+  "furosemida|bicarbonato",
+  "cisatracurio|midazolam",
+];
+const COMPAT_I = [
+  // alcalinos frente a catecolaminas y otros
+  "bicarbonato|noradrenalina", "bicarbonato|adrenalina", "bicarbonato|dobutamina", "bicarbonato|dopamina", "bicarbonato|isoprenalina",
+  "bicarbonato|midazolam", "bicarbonato|amiodarona", "bicarbonato|cisatracurio", "bicarbonato|magnesio", "bicarbonato|esmolol",
+  "bicarbonato|labetalol", "bicarbonato|calcio", "bicarbonato|milrinona",
+  "furosemida|noradrenalina", "furosemida|adrenalina", "furosemida|dobutamina", "furosemida|dopamina", "furosemida|milrinona",
+  "furosemida|midazolam", "furosemida|amiodarona", "furosemida|labetalol", "furosemida|esmolol", "furosemida|cisatracurio", "furosemida|rocuronio",
+  // amiodarona
+  "amiodarona|heparina", "amiodarona|nitroprusiato",
+  // propofol
+  "propofol|cisatracurio", "propofol|magnesio", "propofol|calcio",
+  // pantoprazol
+  "pantoprazol|midazolam",
+  // calcio
+  "calcio|ceftriaxona",
+];
+/* Fenitoína: incompatible con todo. NPT, sangre y nitroprusiato: luz exclusiva. */
+
+/* =====================================================================
+   FUENTES: ficha técnica de la AEMPS (CIMA) con la que se contrastó cada
+   fármaco (secciones 4.2, 6.3 y 6.6), consultada el 02/12/2026.
+   [nº de registro, medicamento]. Los fármacos sin entrada están
+   pendientes de contrastar.
+   ===================================================================== */
+const FUENTES = {
+  noradrenalina: [62002, "Noradrenalina B. Braun 0,5 mg/ml (y composición de Aguettant, Kalceks y Altan)"],
+  dobutamina: [85914, "Dobutamina Hikma 12,5 mg/ml"],
+  vasopresina: [83405, "Empressin 20 UI/ml"],
+  isoprenalina: [47131, "Aleudrina 0,2 mg/ml"],
+  milrinona: [58849, "Corotrope 1 mg/ml"],
+  levosimendan: [64154, "Simdax 2,5 mg/ml"],
+  amiodarona: [54723, "Trangorex 150 mg/3 ml"],
+  labetalol: [89082, "Labetalol S.A.L.F. 5 mg/ml"],
+  esmolol: [72349, "Brevibloc 10 mg/ml"],
+  nitroprusiato: [54575, "Nitroprussiat Fides 50 mg"],
+  propofol: [84394, "Propofol Baxter 10 mg/ml"],
+  midazolam: [63936, "Midazolam Normon 1 mg/ml"],
+  remifentanilo: [79906, "Remifentanilo Noridem 1 mg"],
+  morfina: [82748, "Morfina B. Braun 1 mg/ml"],
+  dexmedetomidina: [84372, "Dexmedetomidina Altan 100 mcg/ml"],
+  ketamina: [47034, "Ketolar 50 mg/ml"],
+  cisatracurio: [76000, "Cisatracurio Normon 2 mg/ml"],
+  rocuronio: [70315, "Rocuronio B. Braun 10 mg/ml"],
+  magnesio: [78350, "Sulfato de magnesio Altan 150 mg/ml"],
+  bicarbonato: [60324, "Bicarbonato sódico 1M Grifols"],
+  heparina: [58691, "Heparina sódica Rovi 1.000 UI/ml"],
+  pantoprazol: [83159, "Pantoprazol Aurovitas 40 mg"],
+  fenitoina: [65372, "Fenitoína Altan 50 mg/ml"],
+  levetiracetam: [76325, "Levetiracetam Altan 100 mg/ml"],
+  meropenem: [74304, "Meropenem Aurovit 1 g"],
+  piperacilina: [71286, "Piperacilina/tazobactam Sandoz 4 g/0,5 g"],
+  vancomicina: [85651, "Vancomicina Normon 1 g"],
+  adenosina: [86371, "Adenosina Hikma 6 mg/2 ml"],
+  atropina: [85535, "Atropina Accord 0,1 mg/ml"],
+  digoxina: [34753, "Digoxina Kern Pharma 0,25 mg/ml"],
+  terlipresina: [72359, "Glypressin 1 mg"],
+  somatostatina: [63672, "Somatostatina GP Pharm 3 mg"],
+  octreotida: [69524, "Octreotida GP-Pharm 0,1 mg/ml"],
+  hidrocortisona: [90505, "Hidrocortisona Normon 100 mg"],
+  ondansetron: [72117, "Ondansetrón Accord 2 mg/ml"],
+  metoclopramida: [89715, "Metoclopramida Basi 5 mg/ml"],
+  valproico: [68033, "Ácido valproico Altan 400 mg"],
+  lacosamida: [1231732001, "Lacosamida Adroiq 10 mg/ml"],
+  nimodipino: [58075, "Nimotop 0,2 mg/ml"],
+  haloperidol: [58345, "Haloperidol Esteve 5 mg/ml"],
+  tranexamico: [90522, "Ácido tranexámico Viatris 100 mg/ml"],
+  glicerofosfato: [64328, "Glycophos 216 mg/ml"],
+  naloxona: [69533, "Naloxona B. Braun 0,4 mg/ml"],
+  flumazenilo: [57806, "Anexate 0,5 mg/5 ml"],
+  sugammadex: [88555, "Sugammadex Aspen 100 mg/ml"],
+  protamina: [86529, "Protamina sulfato LEO Pharma 10 mg/ml"],
+  vitaminak: [27262, "Konakion 10 mg/ml"],
+  acetilcisteina: [58931, "Hidonac Antídoto 200 mg/ml"],
+  potasio: [60353, "Cloruro de potasio Braun 1 mEq/ml (existen también de 2 mEq/ml)"],
+  nitroglicerina: [57127, "Solinitrina Fuerte 5 mg/ml"],
+  furosemida: [39968, "Seguril 20 mg/2 ml"],
+  insulina: ["02230003", "Actrapid 100 UI/ml vial"],
+  dopamina: [90395, "Dopamina Basi 40 mg/ml"],
+  ceftriaxona: [62635, "Ceftriaxona Normon 1 g"],
+  adrenalina: [68552, "Adrenalina B. Braun 1 mg/ml (y Adrenalina Aguettant 0,1 mg/ml)"],
+  fentanilo: [88464, "Fentanilo Basi 50 mcg/ml"],
+  calcio: [49072, "Cloruro de calcio Braun 100 mg/ml"],
+  paracetamol: [75594, "Paracetamol B. Braun 10 mg/ml"],
+  metamizol: [63430, "Metamizol Normon 0,4 g/ml"],
+  cefepima: [72750, "Cefepima Kabi 1 g"],
+  amoxiclav: [66426, "Amoxicilina/ácido clavulánico Normon 2 g/200 mg"],
+  linezolid: [80258, "Linezolid Altan 2 mg/ml"],
+  daptomicina: [82320, "Daptomicina Accord 500 mg"],
+  gentamicina: [63854, "Gentamicina Braun 3 mg/ml"],
+  amikacina: [57012, "Amikacina Normon 500 mg/2 ml"],
+  levofloxacino: [68867, "Levofloxacino Altan 5 mg/ml"],
+  ciprofloxacino: [67554, "Ciprofloxacino Altan 2 mg/ml"],
+  metronidazol: [68091, "Metronidazol Altan 5 mg/ml"],
+  clindamicina: [63667, "Clindamicina Normon 300 mg/2 ml"],
+  cotrimoxazol: [54920, "Soltrim 800/160 mg"],
+  fluconazol: [67818, "Fluconazol Altan 2 mg/ml"],
+  anfotericina: [61117, "AmBisome liposomal 50 mg"],
+  caspofungina: [82149, "Caspofungina Lorien 50 mg"],
+  aciclovir: [85222, "Aciclovir Accord 25 mg/ml"],
+  colistina: [80898, "Colistimetato de sodio Accord 1 MUI"],
+};
+
+</script>
+<script>
 /* =====================================================================
    Asistente UCI · Base de datos de fármacos, compatibilidades y vías
    ---------------------------------------------------------------------
@@ -708,14 +877,14 @@ const FARMACOS = [
 {
   id: "adrenalina", n: "Adrenalina", alias: ["epinefrina"],
   g: "vaso", riesgo: true, tipo: "perf",
-  pres: ["Ampolla 1 mg/1 ml (1:1.000)."],
+  pres: ["Ampolla 1 mg/1 ml (1:1.000): B. Braun, Basi, Bradex, Ethypharm…","Jeringa precargada 0,1 mg/ml (1:10.000) para PCR (Aguettant). OJO: no confundirlas."],
   dil: [
     { l: "Estándar", c: 10, u: "mg", v: 100, d: "SG5%", std: true },
     { l: "Jeringa 50 ml", c: 5, u: "mg", v: 50, d: "SG5%" },
     { l: "Concentrada", c: 20, u: "mg", v: 100, d: "SG5%" },
   ],
-  dosis: { u: "mcg/kg/min", min: 0.05, max: 0.5, txt: "0,05–0,5 mcg/kg/min, ajustar según respuesta. Dosis mayores en shock refractario." },
-  carga: "PCR: 1 mg IV en bolo cada 3–5 min. Anafilaxia: 0,5 mg IM (cara anterolateral del muslo).",
+  dosis: {"u":"mcg/kg/min","min":0.05,"max":0.5,"txt":"Perfusión habitual en UCI 0,05–0,5 mcg/kg/min, ajustando según respuesta (dosis mayores en shock refractario). La ficha técnica no recoge la perfusión continua: sigue tu protocolo."},
+  carga: "Ficha técnica: PCR 1 mg IV diluido a 1:10.000 (en agua, SF o SG5%), repetible cada 3–5 min. Anafilaxia: 0,3–0,5 mg IM (hasta 1 mg en casos graves), repetible a los 15–20 min; vía IV solo en casos muy graves y en el hospital.",
   via: "central", viaTxt: "Vía central (periférica solo temporal y con vigilancia, como la noradrenalina).",
   luz: "vaso", dlt: "SG5% (o SF según protocolo).", estab: "24 h diluida.", flags: ["foto"],
   admin: ["Bomba de perfusión; no confundir ampollas 1 mg/ml con jeringas precargadas 1 mg/10 ml (1:10.000) de PCR."],
@@ -750,7 +919,7 @@ const FARMACOS = [
     { l: "Estándar", c: 400, u: "mg", v: 250, d: "SG5%", std: true },
     { l: "Diluida", c: 200, u: "mg", v: 250, d: "SG5%" },
   ],
-  dosis: { u: "mcg/kg/min", min: 2, max: 20, txt: "Ficha técnica: inicio 2,5 mcg/kg/min (5 en casos graves), subiendo de 5 en 5–10; más del 50 % se mantienen con < 20 mcg/kg/min. Efecto β (inotrópico) ~5–10; efecto α (vasoconstrictor) > 10." },
+  dosis: { u: "mcg/kg/min", min: 2, max: 20, txt: "Ficha técnica: inicio 2,5 mcg/kg/min (5 en casos graves), subiendo en incrementos de 5–10; más del 50 % se mantienen con < 20 mcg/kg/min. Efecto β (inotrópico) ~5–10; efecto α (vasoconstrictor) > 10." },
   via: "central-pref", viaTxt: "Preferente central: muy irritante y vasoconstrictora si se extravasa.",
   luz: "vaso", dlt: "SG5% o SF.", estab: "24 h diluida.", flags: ["foto"],
   admin: ["Desechar si la solución amarillea o se oscurece."],
@@ -896,7 +1065,7 @@ const FARMACOS = [
 {
   id: "urapidilo", n: "Urapidilo", alias: ["Elgadil"],
   g: "hta", riesgo: false, tipo: "perf",
-  pres: ["Ampolla 50 mg/10 ml (5 mg/ml)."],
+  pres: ["Ampolla 50 mg/10 ml (5 mg/ml). OJO: no figura como comercializado en CIMA (consulta del 02/12/2026); puede estar como medicamento extranjero o no disponible en tu hospital."],
   dil: [{ l: "Jeringa 50 ml", c: 100, u: "mg", v: 50, d: "SF o SG5%", std: true }],
   dosis: { u: "mg/h", min: 5, max: 30, txt: "Mantenimiento habitual 9–30 mg/h según PA." },
   carga: "Bolo 25 mg IV lento (20 s); repetir a los 5 min si no hay respuesta.",
@@ -944,12 +1113,12 @@ const FARMACOS = [
 {
   id: "fentanilo", n: "Fentanilo", alias: ["Fentanest"],
   g: "sed", riesgo: true, tipo: "perf",
-  pres: ["Ampolla 150 mcg/3 ml (50 mcg/ml)."],
+  pres: ["Ampolla 150 mcg/3 ml (50 mcg/ml) (Fentanest, Fentanilo Basi, Kalceks)."],
   dil: [
     { l: "Puro en jeringa", c: 2500, u: "mcg", v: 50, d: "sin diluir", std: true },
     { l: "Diluido", c: 1500, u: "mcg", v: 100, d: "SF o SG5%" },
   ],
-  dosis: { u: "mcg/kg/h", min: 0.5, max: 3, txt: "Habitual 0,5–3 mcg/kg/h según escala de dolor (BPS/ESCID). Dosis mayores solo en casos seleccionados." },
+  dosis: {"u":"mcg/kg/h","min":0.5,"max":3,"txt":"Habitual en UCI 0,5–3 mcg/kg/h según escala de dolor (BPS/ESCID). La ficha técnica solo recoge dosis anestésicas (bolo o perfusión, IV o IM): la perfusión en UCI sigue el protocolo de tu unidad."},
   carga: "Bolos 0,5–1 mcg/kg (25–100 mcg) IV lento.",
   via: "periferica", viaTxt: "Periférica o central.", luz: "comp", dlt: "SF o SG5%.", estab: "24 h.",
   cuid: ["Depresión respiratoria, bradicardia, íleo.", "Bolos rápidos: rigidez torácica.", "Se acumula en perfusiones prolongadas (lipófilo).", "Antídoto: naloxona."],
@@ -1081,12 +1250,9 @@ const FARMACOS = [
 {
   id: "calcio", n: "Calcio (gluconato y cloruro)", alias: ["gluconato cálcico", "cloruro cálcico", "calcio"],
   g: "elec", riesgo: true, tipo: "inter",
-  pres: [
-    "Gluconato cálcico 10 %: 10 ml = 1 g = 93 mg de calcio (4,6 mEq).",
-    "Cloruro cálcico 10 %: 10 ml = 1 g = 272 mg de calcio (13,6 mEq). ~3 veces más calcio que el gluconato.",
-  ],
-  prep: ["Gluconato: 1–2 ampollas en 50–100 ml SF o SG5% en 10–20 min.", "Cloruro: 1 ampolla lenta (5–10 min) o diluida, por vía central."],
-  dosisTxt: "Hipocalcemia sintomática: 1–2 g de gluconato. Hiperpotasemia con alteraciones ECG o PCR por hiperK: 10 ml de cloruro cálcico o 30 ml de gluconato.",
+  pres: ["Cloruro cálcico B. Braun 10 % (hexahidrato): 10 ml = 1 g = 9,13 mEq de calcio (≈ 183 mg). Es la presentación comercializada en España según CIMA.","Gluconato cálcico 10 %: no figura comercializado en CIMA; si tu hospital lo tiene (medicamento extranjero), 10 ml = 1 g = 4,65 mEq (93 mg de calcio).","Las sales de calcio de otros países (cloruro dihidrato 10 % = 13,6 mEq/10 ml) aportan más calcio: mira siempre el envase."],
+  prep: ["Cloruro cálcico (ficha técnica): solo IV lenta. Muchos protocolos lo diluyen en 50–100 ml de SF o SG5%.","En nutrición parenteral, el fosfato se añade antes que el calcio (ficha técnica)."],
+  dosisTxt: "Ficha técnica (cloruro cálcico 10 %): hipocalcemia, 5–10 ml al día o en días alternos; hiperpotasemia, dosis ajustada con monitor ECG; intoxicación por magnesio, 5 ml. PCR: 2–4 ml.",
   via: "central-pref", viaTxt: "Gluconato: periférica posible. Cloruro: central (muy vesicante).", luz: "comp", dlt: "SF o SG5%.",
   cuid: ["Administración lenta con monitor ECG (bradicardia, arritmias).", "Precaución en pacientes con digoxina.", "Extravasación: necrosis (sobre todo cloruro)."],
   incomp: "Bicarbonato y fosfatos (precipitan). Ceftriaxona (precipitado). No mezclar con propofol.",
@@ -1186,7 +1352,7 @@ const FARMACOS = [
   g: "otros", riesgo: false, tipo: "inter",
   pres: ["Frasco 1 g/100 ml (10 mg/ml)."],
   prep: ["Listo para usar."],
-  dosisTxt: "1 g/6–8 h (máx. 4 g/día). < 50 kg, hepatopatía o desnutrición: 15 mg/kg/dosis (máx. 3 g/día).",
+  dosisTxt: "Ficha técnica: > 50 kg, 1 g cada 6 h (mín. 4 h entre dosis), máx. 4 g/día. > 50 kg con riesgo de hepatotoxicidad, o 33–50 kg: 15 mg/kg por dosis, máx. 3 g/día.",
   via: "periferica", viaTxt: "Periférica o central.", luz: "comp", dlt: "Listo para usar.",
   admin: ["Infusión en 15 min."],
   cuid: ["Puede bajar la PA en pacientes críticos.", "Comprueba que no lleva otro paracetamol (oral) pautado."],
@@ -1195,11 +1361,11 @@ const FARMACOS = [
 {
   id: "metamizol", n: "Metamizol", alias: ["Nolotil", "dipirona"],
   g: "otros", riesgo: false, tipo: "inter",
-  pres: ["Ampolla 2 g/5 ml."],
-  prep: ["Diluir 2 g en 100 ml de SF o SG5%."],
-  dosisTxt: "2 g/8 h (máx. 6 g/día).",
+  pres: ["Ampolla 2 g/5 ml (0,4 g/ml)."],
+  prep: ["Ficha técnica: se puede diluir en SG5%, SF o Ringer lactato; la mezcla tiene estabilidad limitada: administrar inmediatamente."],
+  dosisTxt: "Ficha técnica: 2 g por dosis (puede llegar a 2,5 g) y hasta 5 g al día cuando sea necesario.",
   via: "periferica", viaTxt: "Periférica o central.", luz: "comp", dlt: "SF o SG5%.",
-  admin: ["Infusión lenta en 15–30 min: en bolo rápido causa hipotensión grave."],
+  admin: ["Ficha técnica: inyección IV MUY lenta; la causa más frecuente de hipotensión grave y shock es la velocidad excesiva. Controla PA, FC y respiración."],
   cuid: ["Hipotensión.", "Agranulocitosis (rara): vigila neutrófilos en tratamientos largos."],
   incomp: "No mezclar en la misma bolsa con otros fármacos.",
 },
@@ -1467,9 +1633,10 @@ const FARMACOS = [
   g: "abx", tipo: "abx",
   pres: ["Vial 1 g y 2 g (polvo)."],
   dosisTxt: "2 g/8–12 h.",
-  prep: ["Reconstituir y diluir en 50–100 ml de SF o SG5%."],
+  prep: ["Reconstituir con agua para inyección, SF o SG5% (volúmenes de la tabla de ficha) y añadir al suero de perfusión."],
   admin: ["Infusión en 30 min (o extendida si está pautada)."],
-  via: "periferica", luz: "comp", dlt: "SF o SG5%.",
+  via: "periferica", luz: "comp", dlt: "SF (con o sin glucosa 5 %), SG10%, Ringer.",
+  estab: "Ficha técnica: usar inmediatamente; estabilidad demostrada 2 h a 25 °C.",
   cuid: ["Neurotoxicidad (confusión, mioclonías, convulsiones) si se acumula en insuficiencia renal."],
   incomp: "Consultar antes de administrar en Y.",
 },
@@ -1481,16 +1648,17 @@ const FARMACOS = [
   prep: ["Reconstituir y diluir en 50–100 ml de SF o SG5%."],
   admin: ["Infusión en 30 min."],
   via: "periferica", luz: "comp", dlt: "SF o SG5%. NUNCA soluciones con calcio (Ringer, Hartmann).",
+  estab: "Ficha técnica: reconstituida, 6 h a 25 °C o 24 h en nevera.",
   cuid: ["Precipita con el calcio: no mezclar ni pasar en Y con soluciones o fármacos que lleven calcio (Ringer, gluconato cálcico, NPT con calcio). En adultos, si deben ir por la misma vía, lavar bien entre ambos."],
   incomp: "Calcio (precipitado potencialmente mortal), aminoglucósidos.",
 },
 {
   id: "amoxiclav", n: "Amoxicilina-clavulánico", alias: ["Augmentine", "amoxicilina"],
   g: "abx", tipo: "abx",
-  pres: ["Vial 1 g/200 mg y 2 g/200 mg (polvo)."],
-  dosisTxt: "1 g/200 mg cada 8 h (2 g/200 mg en pautas altas).",
+  pres: ["Vial 1 g/200 mg y 2 g/200 mg (polvo). Algunas marcas: 1 g/100 mg."],
+  dosisTxt: "Ficha técnica: 1 g cada 8–12 h o 2 g cada 12 h; en infecciones muy graves hasta 2 g cada 8 h.",
   prep: ["Reconstituir 1 g con 20 ml de agua para inyección.", "Diluir en 100 ml de SF (NO en SG5%)."],
-  admin: ["Infusión en 30–40 min.", "Administrar en cuanto se prepare (estabilidad muy corta)."],
+  admin: ["Ficha técnica: IV lenta en 3–4 min o perfusión en 30–40 min (la de 2 g, solo en perfusión).","Administrar en los 20 min siguientes a la reconstitución."],
   via: "periferica", luz: "comp", dlt: "Solo SF.",
   cuid: ["Preguntar por alergia a penicilinas."],
   incomp: "Soluciones con glucosa, bicarbonato, hemoderivados, aminoglucósidos.",
@@ -1509,11 +1677,11 @@ const FARMACOS = [
 {
   id: "linezolid", n: "Linezolid", alias: ["Zyvoxid"],
   g: "abx", tipo: "abx",
-  pres: ["Bolsa lista 600 mg/300 ml."],
+  pres: ["Bolsa lista 600 mg/300 ml (2 mg/ml)."],
   dosisTxt: "600 mg/12 h.",
   prep: ["Lista para usar. No diluir."],
   admin: ["Infusión en 30–120 min."],
-  via: "periferica", luz: "comp", dlt: "Lista para usar.",
+  via: "periferica", luz: "comp", dlt: "Lista para usar. Compatible en Y con SG5%, SF y Ringer lactato (ficha técnica).",
   cuid: ["Trombopenia en tratamientos > 10–14 días.", "Síndrome serotoninérgico con antidepresivos ISRS."],
   incomp: "Consultar antes de administrar en Y.",
 },
@@ -1521,8 +1689,8 @@ const FARMACOS = [
   id: "daptomicina", n: "Daptomicina", alias: ["Cubicin"],
   g: "abx", tipo: "abx",
   pres: ["Vial 350 mg y 500 mg (polvo)."],
-  dosisTxt: "6–12 mg/kg/24 h.",
-  prep: ["Reconstituir 500 mg con 10 ml de SF (50 mg/ml) dejándolo reposar, girando suavemente sin agitar (hace espuma).", "Bolo directo en 2 min o diluir en 50 ml de SF."],
+  dosisTxt: "Ficha técnica: 4 mg/kg/24 h (infecciones de piel sin bacteriemia) o 6 mg/kg/24 h (bacteriemia o endocarditis por S. aureus). Dosis mayores (8–12 mg/kg) son de uso habitual pero fuera de ficha. Nunca más de una vez al día; en insuficiencia renal grave, cada 48 h.",
+  prep: ["Ficha técnica: reconstituir con 10 ml de SF (50 mg/ml); tarda unos 15 min en disolverse; girar suavemente sin agitar fuerte (espuma).","Bolo en 2 min o diluido en SF para perfusión de 30 min."],
   admin: ["Bolo en 2 min o infusión en 30 min."],
   via: "periferica", luz: "comp", dlt: "Solo SF (incompatible con soluciones con glucosa).", flags: ["nevera"],
   cuid: ["CK semanal (miopatía); suspender estatinas si es posible."],
@@ -1531,8 +1699,8 @@ const FARMACOS = [
 {
   id: "gentamicina", n: "Gentamicina", alias: ["aminoglucósido"],
   g: "abx", tipo: "abx",
-  pres: ["Ampolla 80 mg/2 ml y 240 mg (según presentación)."],
-  dosisTxt: "5–7 mg/kg en dosis única diaria (ajustar por niveles y función renal).",
+  pres: ["Bolsa lista 3 mg/ml (Gentamicina Braun) y otras presentaciones."],
+  dosisTxt: "Ficha técnica: hasta 6 mg/kg/día en infecciones graves (dosis única diaria o repartida); duración 7–10 días. Ajustar a función renal y niveles.",
   prep: ["Diluir en 100 ml de SF o SG5%."],
   admin: ["Infusión en 30–60 min."],
   via: "periferica", luz: "comp", dlt: "SF o SG5%.",
@@ -1543,7 +1711,7 @@ const FARMACOS = [
   id: "amikacina", n: "Amikacina", alias: ["aminoglucósido"],
   g: "abx", tipo: "abx",
   pres: ["Vial 500 mg/2 ml (y otras)."],
-  dosisTxt: "15–20 mg/kg en dosis única diaria (25–30 mg/kg en sepsis grave según pauta). Ajustar por niveles.",
+  dosisTxt: "Ficha técnica: 15 mg/kg/día (7,5 mg/kg cada 12 h o en dosis única diaria si aclaramiento ≥ 50 ml/min); máx. 1,5 g/día. Dosis mayores (20–30 mg/kg) en sepsis grave son de uso habitual fuera de ficha. Ajustar por niveles.",
   prep: ["Diluir en 100 ml de SF o SG5%."],
   admin: ["Infusión en 30–60 min."],
   via: "periferica", luz: "comp", dlt: "SF o SG5%.",
@@ -1556,7 +1724,7 @@ const FARMACOS = [
   pres: ["Frasco listo 500 mg/100 ml (5 mg/ml)."],
   dosisTxt: "500 mg cada 12–24 h.",
   prep: ["Listo para usar."],
-  admin: ["500 mg en ≥ 60 min."],
+  admin: ["Ficha técnica: perfusión lenta de al menos 60 min para 500 mg (30 min para 250 mg).","Usar inmediatamente tras sacar del sobreembalaje."],
   via: "periferica", luz: "comp", dlt: "Listo para usar.",
   cuid: ["Prolonga el QT.", "Tendinopatía, confusión en ancianos."],
   incomp: "Heparina. Consultar el resto.",
@@ -1564,7 +1732,7 @@ const FARMACOS = [
 {
   id: "ciprofloxacino", n: "Ciprofloxacino", alias: ["quinolona"],
   g: "abx", tipo: "abx",
-  pres: ["Frasco listo 400 mg/200 ml."],
+  pres: ["Frasco listo 2 mg/ml (200 y 400 mg)."],
   dosisTxt: "400 mg cada 8–12 h.",
   prep: ["Listo para usar."],
   admin: ["Infusión en 60 min (en vena gruesa: irritante)."],
@@ -1578,7 +1746,7 @@ const FARMACOS = [
   pres: ["Frasco listo 500 mg/100 ml."],
   dosisTxt: "500 mg/8 h.",
   prep: ["Listo para usar."],
-  admin: ["Infusión en 20–60 min."],
+  admin: ["Ficha técnica: perfusión a 5 ml/min (500 mg en unos 20 min) o en 30–60 min. Puede darse con otros antibióticos, pero por separado."],
   via: "periferica", luz: "comp", dlt: "Listo para usar.", flags: ["foto"],
   cuid: ["Sabor metálico, neuropatía en tratamientos largos."],
   incomp: "Consultar antes de administrar en Y.",
@@ -1586,22 +1754,24 @@ const FARMACOS = [
 {
   id: "clindamicina", n: "Clindamicina", alias: ["Dalacin"],
   g: "abx", tipo: "abx",
-  pres: ["Ampolla 600 mg/4 ml."],
-  dosisTxt: "600–900 mg/8 h.",
-  prep: ["Diluir a ≤ 18 mg/ml: 600 mg en 50–100 ml de SF o SG5%."],
+  pres: ["Ampollas 300 mg/2 ml y 600 mg/4 ml (150 mg/ml)."],
+  dosisTxt: "Ficha técnica: 600–900 mg cada 8 h (hasta 600–1.200 mg cada 6 h en infecciones graves).",
+  prep: ["Ficha técnica: diluir a no más de 12 mg/ml (600 mg en ≥ 50 ml) en SG5%, SF o Ringer lactato."],
   admin: ["Infusión en ≥ 20 min (máx. 30 mg/min). NUNCA en bolo (parada cardiaca)."],
   via: "periferica", luz: "comp", dlt: "SF o SG5%.",
+  estab: "Ficha técnica: diluida, 24 h a 25 °C.",
   cuid: ["Diarrea por Clostridioides difficile."],
   incomp: "Consultar antes de administrar en Y.",
 },
 {
   id: "cotrimoxazol", n: "Cotrimoxazol", alias: ["Soltrim", "trimetoprim-sulfametoxazol", "Septrin"],
   g: "abx", tipo: "abx",
-  pres: ["Ampolla 800 mg/160 mg en 5 ml."],
+  pres: ["Soltrim: vial de sulfametoxazol 800 mg + ampolla de trimetoprim 160 mg."],
   dosisTxt: "Según indicación (en Pneumocystis 15–20 mg/kg/día de trimetoprim repartidos cada 6–8 h).",
-  prep: ["Cada ampolla en 125 ml de SG5% (en restricción de volumen, 75 ml)."],
+  prep: ["Ficha técnica: reconstituir el vial con la ampolla y mezclar 1 ml por cada 50 ml de suero (½ vial en 125 ml).","Diluyentes: SF, glucosalino o SG5%/10%. No usar lactato sódico 1/6 M, glucosa 15 % ni dextranos."],
   admin: ["Infusión en 60–90 min.", "Revisar la solución: si precipita, desechar."],
   via: "periferica", luz: "comp", dlt: "SG5% preferente.",
+  estab: "Ficha técnica: reconstituido 24 h; una vez diluido, usar en 6 h a temperatura ambiente.",
   cuid: ["Hiperpotasemia, mielotoxicidad, exantema."],
   incomp: "No mezclar con otros fármacos.",
 },
@@ -1609,7 +1779,7 @@ const FARMACOS = [
   id: "fluconazol", n: "Fluconazol", alias: ["Diflucan", "antifúngico"],
   g: "abx", tipo: "abx",
   pres: ["Frasco listo 2 mg/ml (100, 200 y 400 mg)."],
-  dosisTxt: "Carga 800 mg; después 400 mg/24 h (ajustar a indicación y función renal).",
+  dosisTxt: "Ficha técnica: según indicación, 3–12 mg/kg una vez al día (candidemia: carga 12 mg/kg y después 6 mg/kg/día; en adulto típico 800 mg y después 400 mg). Ajustar a función renal.",
   prep: ["Listo para usar."],
   admin: ["Velocidad máx. 10 ml/min."],
   via: "periferica", luz: "comp", dlt: "Listo para usar.",
@@ -1621,8 +1791,8 @@ const FARMACOS = [
   g: "abx", tipo: "abx",
   pres: ["Vial 50 mg (polvo)."],
   dosisTxt: "3–5 mg/kg/24 h.",
-  prep: ["Reconstituir con 12 ml de agua para inyección (4 mg/ml), agitar enérgicamente.", "Diluir en SG5% a 0,2–2 mg/ml usando el filtro de 5 µm que trae el envase."],
-  admin: ["Infusión en 30–60 min (120 min si hay reacciones).", "Lavar la vía con SG5% antes y después: el SF la precipita."],
+  prep: ["Ficha técnica: reconstituir con 12 ml de agua para inyección (4 mg/ml) y agitar.","Diluir con SG5% (o 10–20 %) a 0,2–2 mg/ml pasando la dosis por el filtro de 5 µm que trae el envase."],
+  admin: ["Infusión en 30–60 min (120 min si hay reacciones).","Filtro en línea opcional, nunca menor de 1 µm.","Lavar la vía con SG5% antes y después: el SF la precipita."],
   via: "periferica", luz: "excl", dlt: "SOLO SG5%.",
   cuid: ["Reacciones infusionales: fiebre, escalofríos.", "Hipopotasemia, hipomagnesemia y nefrotoxicidad: controles."],
   incomp: "SF y prácticamente todos los fármacos.",
@@ -1632,19 +1802,20 @@ const FARMACOS = [
   g: "abx", tipo: "abx",
   pres: ["Vial 50 mg y 70 mg (polvo)."],
   dosisTxt: "Carga 70 mg; después 50 mg/24 h (70 mg si > 80 kg).",
-  prep: ["Reconstituir con 10,5 ml de agua para inyección.", "Diluir en 250 ml de SF o Ringer lactato (NO SG5%)."],
+  prep: ["Ficha técnica: atemperar el vial y reconstituir con 10,5 ml de agua para inyección (5,2 mg/ml).","Diluir en 250 ml de SF (0,9 %, 0,45 % o 0,225 %) o Ringer lactato. NUNCA soluciones con glucosa."],
   admin: ["Infusión en 60 min."],
   via: "periferica", luz: "comp", dlt: "SF o Ringer lactato.", flags: ["nevera"],
+  estab: "Ficha técnica: diluida, 24 h a ≤ 25 °C o 48 h en nevera.",
   cuid: ["Viales en nevera."],
-  incomp: "Soluciones con glucosa.",
+  incomp: "Glucosa. Ficha técnica: no mezclar ni perfundir con ningún otro fármaco.",
 },
 {
   id: "aciclovir", n: "Aciclovir", alias: ["Zovirax", "antiviral"],
   g: "abx", tipo: "abx",
-  pres: ["Vial 250 mg (polvo) o solución."],
-  dosisTxt: "5–10 mg/kg/8 h (encefalitis herpética 10 mg/kg/8 h). Peso ideal en obesos. Ajustar en insuficiencia renal.",
-  prep: ["Diluir en SF o SG5% a ≤ 5 mg/ml."],
-  admin: ["Infusión en 60 min."],
+  pres: ["Vial 25 mg/ml (concentrado) u otras presentaciones."],
+  dosisTxt: "Ficha técnica: 5 mg/kg cada 8 h; inmunodeprimidos con varicela zóster o encefalitis herpética, 10 mg/kg cada 8 h. Reducir en obesos y ajustar en insuficiencia renal.",
+  prep: ["Ficha técnica: diluir a no más de 5 mg/ml; en adultos se recomienda bolsa de 100 ml."],
+  admin: ["Ficha técnica: perfusión lenta de más de 1 h."],
   via: "periferica", viaTxt: "pH muy alcalino: vesicante. Vena gruesa.", luz: "comp", dlt: "SF o SG5%.",
   cuid: ["Hidratación adecuada (cristaliza en el riñón).", "No refrigerar la dilución (precipita)."],
   incomp: "Consultar antes de administrar en Y.",
@@ -1654,8 +1825,8 @@ const FARMACOS = [
   g: "abx", tipo: "abx",
   pres: ["Vial 1 MUI y 2 MUI (polvo)."],
   dosisTxt: "Carga 9 MUI; después 4,5 MUI/12 h (ajustar en insuficiencia renal).",
-  prep: ["Reconstituir y diluir en 50–100 ml de SF."],
-  admin: ["Infusión en 30–60 min."],
+  prep: ["Ficha técnica: reconstituir y diluir, normalmente en 50 ml de SF."],
+  admin: ["Ficha técnica: perfusión lenta en 30–60 min. En reservorio implantado, bolo de hasta 2 MUI en 10 ml en al menos 5 min."],
   via: "periferica", luz: "comp", dlt: "SF.",
   cuid: ["Nefrotoxicidad y neurotoxicidad."],
   incomp: "Consultar antes de administrar en Y.",
@@ -1693,82 +1864,6 @@ const FARMACOS = [
 ];
 
 /* =====================================================================
-   COMPATIBILIDAD EN Y (misma luz, contacto breve)
-   Criterio CONSERVADOR: solo se marca «compatible» cuando hay datos
-   consistentes. Lo que no aparece = sin datos / contradictorio = NO MEZCLAR.
-   Los resultados dependen de concentración y diluyente. Validar con
-   Farmacia (Stabilis, Trissel's, King Guide).
-   ===================================================================== */
-const COMPAT_C = [
-  // catecolaminas entre sí y con vasopresina / milrinona
-  "noradrenalina|adrenalina", "noradrenalina|dobutamina", "noradrenalina|dopamina", "adrenalina|dobutamina",
-  "adrenalina|dopamina", "dobutamina|dopamina",
-  "vasopresina|noradrenalina", "vasopresina|adrenalina", "vasopresina|dobutamina", "vasopresina|dopamina",
-  "milrinona|noradrenalina", "milrinona|adrenalina", "milrinona|dobutamina", "milrinona|dopamina",
-  // levosimendán (ficha técnica)
-  "levosimendan|furosemida", "levosimendan|nitroglicerina",
-  // nitroglicerina
-  "nitroglicerina|noradrenalina", "nitroglicerina|dobutamina", "nitroglicerina|dopamina", "nitroglicerina|heparina",
-  "nitroglicerina|midazolam", "nitroglicerina|fentanilo", "nitroglicerina|morfina", "nitroglicerina|furosemida",
-  "nitroglicerina|amiodarona", "nitroglicerina|potasio", "nitroglicerina|milrinona", "nitroglicerina|propofol",
-  // catecolaminas con sedoanalgesia
-  "noradrenalina|midazolam", "adrenalina|midazolam", "dobutamina|midazolam", "dopamina|midazolam",
-  "noradrenalina|fentanilo", "adrenalina|fentanilo", "dobutamina|fentanilo", "dopamina|fentanilo",
-  "noradrenalina|morfina", "adrenalina|morfina", "dobutamina|morfina", "dopamina|morfina",
-  "noradrenalina|remifentanilo", "noradrenalina|propofol", "dopamina|propofol",
-  "noradrenalina|cisatracurio", "dobutamina|cisatracurio", "dopamina|cisatracurio",
-  "vasopresina|midazolam", "milrinona|midazolam", "milrinona|fentanilo", "milrinona|morfina",
-  // catecolaminas con otros
-  "noradrenalina|potasio", "adrenalina|potasio", "dobutamina|potasio", "dopamina|potasio", "milrinona|potasio",
-  "noradrenalina|heparina", "adrenalina|heparina", "dopamina|heparina", "milrinona|heparina",
-  "noradrenalina|amiodarona", "dobutamina|amiodarona", "dopamina|amiodarona",
-  "noradrenalina|insulina", "noradrenalina|esmolol", "dobutamina|esmolol", "dopamina|esmolol",
-  "dobutamina|labetalol", "dopamina|labetalol",
-  // dexmedetomidina (compatible con la mayoría de lo probado)
-  "dexmedetomidina|noradrenalina", "dexmedetomidina|adrenalina", "dexmedetomidina|dobutamina", "dexmedetomidina|dopamina",
-  "dexmedetomidina|vasopresina", "dexmedetomidina|milrinona", "dexmedetomidina|nitroglicerina",
-  "dexmedetomidina|midazolam", "dexmedetomidina|fentanilo", "dexmedetomidina|morfina", "dexmedetomidina|remifentanilo",
-  "dexmedetomidina|propofol", "dexmedetomidina|ketamina", "dexmedetomidina|cisatracurio", "dexmedetomidina|rocuronio",
-  "dexmedetomidina|heparina", "dexmedetomidina|insulina", "dexmedetomidina|furosemida", "dexmedetomidina|potasio",
-  "dexmedetomidina|amiodarona", "dexmedetomidina|esmolol", "dexmedetomidina|labetalol", "dexmedetomidina|magnesio",
-  // sedoanalgesia entre sí
-  "midazolam|fentanilo", "midazolam|morfina", "midazolam|remifentanilo", "midazolam|ketamina", "midazolam|cisatracurio",
-  "fentanilo|propofol", "fentanilo|ketamina", "fentanilo|cisatracurio", "remifentanilo|propofol", "propofol|ketamina",
-  "morfina|propofol", "morfina|ketamina",
-  // midazolam con otros
-  "midazolam|heparina", "midazolam|insulina", "midazolam|potasio", "midazolam|amiodarona", "midazolam|labetalol", "midazolam|esmolol",
-  // opioides con otros
-  "fentanilo|heparina", "fentanilo|potasio", "fentanilo|furosemida", "fentanilo|amiodarona", "fentanilo|esmolol", "fentanilo|labetalol",
-  "morfina|heparina", "morfina|furosemida", "morfina|potasio", "morfina|insulina", "morfina|amiodarona", "morfina|esmolol", "morfina|labetalol",
-  "propofol|heparina",
-  // amiodarona
-  "amiodarona|potasio", "amiodarona|insulina",
-  // heparina, insulina, potasio, magnesio, furosemida
-  "heparina|insulina", "heparina|potasio", "heparina|furosemida", "heparina|esmolol", "heparina|magnesio",
-  "insulina|potasio", "insulina|magnesio",
-  "potasio|furosemida", "potasio|esmolol", "potasio|labetalol", "potasio|magnesio", "potasio|cisatracurio", "potasio|bicarbonato",
-  "furosemida|bicarbonato",
-  "cisatracurio|midazolam",
-];
-const COMPAT_I = [
-  // alcalinos frente a catecolaminas y otros
-  "bicarbonato|noradrenalina", "bicarbonato|adrenalina", "bicarbonato|dobutamina", "bicarbonato|dopamina", "bicarbonato|isoprenalina",
-  "bicarbonato|midazolam", "bicarbonato|amiodarona", "bicarbonato|cisatracurio", "bicarbonato|magnesio", "bicarbonato|esmolol",
-  "bicarbonato|labetalol", "bicarbonato|calcio", "bicarbonato|milrinona",
-  "furosemida|noradrenalina", "furosemida|adrenalina", "furosemida|dobutamina", "furosemida|dopamina", "furosemida|milrinona",
-  "furosemida|midazolam", "furosemida|amiodarona", "furosemida|labetalol", "furosemida|esmolol", "furosemida|cisatracurio", "furosemida|rocuronio",
-  // amiodarona
-  "amiodarona|heparina", "amiodarona|nitroprusiato",
-  // propofol
-  "propofol|cisatracurio", "propofol|magnesio", "propofol|calcio",
-  // pantoprazol
-  "pantoprazol|midazolam",
-  // calcio
-  "calcio|ceftriaxona",
-];
-/* Fenitoína: incompatible con todo. NPT, sangre y nitroprusiato: luz exclusiva. */
-
-/* =====================================================================
    VÍAS: luces del catéter y su uso habitual (ajustable al protocolo)
    ===================================================================== */
 const LUCES_CVC = {
@@ -1780,484 +1875,9 @@ const LUCES_CVC = {
 };
 
 /* =====================================================================
-   FUENTES: ficha técnica de la AEMPS (CIMA) con la que se contrastó cada
-   fármaco (secciones 4.2, 6.3 y 6.6), consultada el 02/12/2026.
-   [nº de registro, medicamento]. Los fármacos sin entrada están
-   pendientes de contrastar.
+   TEXTOS DE PANTALLAS (Vías y Guía) y etiquetas cortas de grupo
    ===================================================================== */
-const FUENTES = {
-  noradrenalina: [62002, "Noradrenalina B. Braun 0,5 mg/ml (y composición de Aguettant, Kalceks y Altan)"],
-  dobutamina: [85914, "Dobutamina Hikma 12,5 mg/ml"],
-  vasopresina: [83405, "Empressin 20 UI/ml"],
-  isoprenalina: [47131, "Aleudrina 0,2 mg/ml"],
-  milrinona: [58849, "Corotrope 1 mg/ml"],
-  levosimendan: [64154, "Simdax 2,5 mg/ml"],
-  amiodarona: [54723, "Trangorex 150 mg/3 ml"],
-  labetalol: [89082, "Labetalol S.A.L.F. 5 mg/ml"],
-  esmolol: [72349, "Brevibloc 10 mg/ml"],
-  nitroprusiato: [54575, "Nitroprussiat Fides 50 mg"],
-  propofol: [84394, "Propofol Baxter 10 mg/ml"],
-  midazolam: [63936, "Midazolam Normon 1 mg/ml"],
-  remifentanilo: [79906, "Remifentanilo Noridem 1 mg"],
-  morfina: [82748, "Morfina B. Braun 1 mg/ml"],
-  dexmedetomidina: [84372, "Dexmedetomidina Altan 100 mcg/ml"],
-  ketamina: [47034, "Ketolar 50 mg/ml"],
-  cisatracurio: [76000, "Cisatracurio Normon 2 mg/ml"],
-  rocuronio: [70315, "Rocuronio B. Braun 10 mg/ml"],
-  magnesio: [78350, "Sulfato de magnesio Altan 150 mg/ml"],
-  bicarbonato: [60324, "Bicarbonato sódico 1M Grifols"],
-  heparina: [58691, "Heparina sódica Rovi 1.000 UI/ml"],
-  pantoprazol: [83159, "Pantoprazol Aurovitas 40 mg"],
-  fenitoina: [65372, "Fenitoína Altan 50 mg/ml"],
-  levetiracetam: [76325, "Levetiracetam Altan 100 mg/ml"],
-  meropenem: [74304, "Meropenem Aurovit 1 g"],
-  piperacilina: [71286, "Piperacilina/tazobactam Sandoz 4 g/0,5 g"],
-  vancomicina: [85651, "Vancomicina Normon 1 g"],
-  adenosina: [86371, "Adenosina Hikma 6 mg/2 ml"],
-  atropina: [85535, "Atropina Accord 0,1 mg/ml"],
-  digoxina: [34753, "Digoxina Kern Pharma 0,25 mg/ml"],
-  terlipresina: [72359, "Glypressin 1 mg"],
-  somatostatina: [63672, "Somatostatina GP Pharm 3 mg"],
-  octreotida: [69524, "Octreotida GP-Pharm 0,1 mg/ml"],
-  hidrocortisona: [90505, "Hidrocortisona Normon 100 mg"],
-  ondansetron: [72117, "Ondansetrón Accord 2 mg/ml"],
-  metoclopramida: [89715, "Metoclopramida Basi 5 mg/ml"],
-  valproico: [68033, "Ácido valproico Altan 400 mg"],
-  lacosamida: [1231732001, "Lacosamida Adroiq 10 mg/ml"],
-  nimodipino: [58075, "Nimotop 0,2 mg/ml"],
-  haloperidol: [58345, "Haloperidol Esteve 5 mg/ml"],
-  tranexamico: [90522, "Ácido tranexámico Viatris 100 mg/ml"],
-  glicerofosfato: [64328, "Glycophos 216 mg/ml"],
-  naloxona: [69533, "Naloxona B. Braun 0,4 mg/ml"],
-  flumazenilo: [57806, "Anexate 0,5 mg/5 ml"],
-  sugammadex: [88555, "Sugammadex Aspen 100 mg/ml"],
-  protamina: [86529, "Protamina sulfato LEO Pharma 10 mg/ml"],
-  vitaminak: [27262, "Konakion 10 mg/ml"],
-  acetilcisteina: [58931, "Hidonac Antídoto 200 mg/ml"],
-  potasio: [60353, "Cloruro de potasio Braun 1 mEq/ml (existen también de 2 mEq/ml)"],
-  nitroglicerina: [57127, "Solinitrina Fuerte 5 mg/ml"],
-  furosemida: [39968, "Seguril 20 mg/2 ml"],
-  insulina: ["02230003", "Actrapid 100 UI/ml vial"],
-  dopamina: [90395, "Dopamina Basi 40 mg/ml"],
-  ceftriaxona: [62635, "Ceftriaxona Normon 1 g"],
-};
-
-</script>
-<script>
-"use strict";
-/* ============================== Utilidades ============================== */
-const $ = s => document.querySelector(s);
-const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const norm = s => String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
-function fmt(n, maxDec) {
-  if (n == null || !isFinite(n)) return "—";
-  if (maxDec == null) {
-    const a = Math.abs(n);
-    maxDec = a >= 100 ? 0 : a >= 10 ? 1 : a >= 1 ? 2 : a >= 0.1 ? 3 : 4;
-  }
-  return n.toLocaleString("es-ES", { maximumFractionDigits: maxDec, useGrouping: true });
-}
-const num = v => { const x = parseFloat(String(v).replace(",", ".")); return isFinite(x) ? x : NaN; };
-const store = {
-  get(k) { try { return localStorage.getItem(k); } catch { return null; } },
-  set(k, v) { try { localStorage.setItem(k, v); } catch {} },
-};
-const BY = Object.fromEntries(FARMACOS.map(d => [d.id, d]));
-
-/* ======================== Compatibilidad en Y ======================== */
-const pairKey = (a, b) => [a, b].sort().join("|");
-const SET_C = new Set(COMPAT_C.map(p => pairKey(...p.split("|"))));
-const SET_I = new Set(COMPAT_I.map(p => pairKey(...p.split("|"))));
-const EXCLUSIVOS = new Set(["npt", "sangre", "nitroprusiato", "fenitoina", "anfotericina", "nimodipino", "valproico"]);
-function compat(a, b) {
-  if (a === b) return "S";
-  if (a === "fenitoina" || b === "fenitoina") return "I";
-  const k = pairKey(a, b);
-  if (SET_I.has(k)) return "I";
-  if (EXCLUSIVOS.has(a) || EXCLUSIVOS.has(b)) return "X";
-  if (a === "sueros" || b === "sueros") return (a === "ceftriaxona" || b === "ceftriaxona") ? "V" : "C";
-  if (SET_C.has(k)) return "C";
-  return "V";
-}
-const COMPAT_TXT = {
-  C: ["✓", "Compatible en Y", "Hay datos consistentes de compatibilidad en Y a concentraciones habituales. Vigila igualmente turbidez o precipitado."],
-  I: ["✕", "Incompatible", "No los mezcles ni en la misma luz. Si no hay otra opción, lava la vía con SF antes y después y no los pases a la vez."],
-  V: ["?", "Sin datos suficientes: no mezclar", "No hay datos fiables o son contradictorios. Usa luces distintas o consulta con Farmacia."],
-  X: ["!", "Requiere luz exclusiva", "Uno de los dos debe ir por una luz propia (NPT, sangre, nitroprusiato, fenitoína, anfotericina)."],
-  S: ["=", "Es el mismo fármaco", ""],
-};
-
-/* ============================ Unidades ============================ */
-const AMT = { mcg: { fam: "mass", f: 0.001 }, mg: { fam: "mass", f: 1 }, g: { fam: "mass", f: 1000 }, UI: { fam: "UI", f: 1 }, mEq: { fam: "mEq", f: 1 } };
-/* toH: convierte la dosis a «unidad base por hora» (mg/h, UI/h o mEq/h) */
-const UNITS = {
-  "mcg/kg/min": { fam: "mass", kg: true, k: 0.06 },
-  "mcg/kg/h":   { fam: "mass", kg: true, k: 0.001 },
-  "mg/kg/h":    { fam: "mass", kg: true, k: 1 },
-  "mcg/min":    { fam: "mass", k: 0.06 },
-  "mcg/h":      { fam: "mass", k: 0.001 },
-  "mg/min":     { fam: "mass", k: 60 },
-  "mg/h":       { fam: "mass", k: 1 },
-  "mg/24h":     { fam: "mass", k: 1 / 24 },
-  "g/h":        { fam: "mass", k: 1000 },
-  "UI/min":     { fam: "UI", k: 60 },
-  "UI/h":       { fam: "UI", k: 1 },
-  "UI/kg/h":    { fam: "UI", kg: true, k: 1 },
-  "mEq/h":      { fam: "mEq", k: 1 },
-};
-const BASE = { mass: "mg", UI: "UI", mEq: "mEq" };
-function factor(unit, kg) { const u = UNITS[unit]; return u.k * (u.kg ? kg : 1); }
-function concText(c, u, v) {
-  const per = c / v;
-  if (u === "mg" && per < 1) return `${fmt(per)} mg/ml = <b>${fmt(per * 1000)} mcg/ml</b>`;
-  if (u === "mcg" && per >= 1000) return `${fmt(per)} mcg/ml = <b>${fmt(per / 1000)} mg/ml</b>`;
-  if (u === "g") return `${fmt(per)} g/ml = <b>${fmt(per * 1000)} mg/ml</b>`;
-  return `<b>${fmt(per)} ${u}/ml</b>`;
-}
-const VIA = {
-  central: ["bad", "Vía central"],
-  "central-pref": ["warn", "Central preferente"],
-  periferica: ["ok", "Periférica válida"],
-};
-const FLAGS = { foto: ["info", "Fotoproteger"], nevera: ["info", "Nevera 2–8 °C"], noPVC: ["warn", "Sistema sin PVC"], filtro: ["info", "Filtro"] };
-function tagsHTML(d, full) {
-  const t = [];
-  if (d.riesgo) t.push(`<span class="tag bad">Alto riesgo</span>`);
-  if (d.luz === "vaso") t.push(`<span class="tag vaso">Luz de vasoactivos</span>`);
-  if (d.luz === "excl") t.push(`<span class="tag warn">Luz exclusiva</span>`);
-  if (full && d.via) { const v = VIA[d.via]; t.push(`<span class="tag ${v[0]}">${v[1]}</span>`); }
-  else if (d.via === "central") t.push(`<span class="tag bad">Vía central</span>`);
-  if (full) for (const f of d.flags || []) t.push(`<span class="tag ${FLAGS[f][0]}">${FLAGS[f][1]}</span>`);
-  return t.length ? `<div class="tags">${t.join("")}</div>` : "";
-}
-
-/* ============================ Lista de fármacos ============================ */
-let grupoSel = "todos";
-function renderChips() {
-  const CHIP = { vaso: "Vasoactivos", hta: "Antiarrítmicos / HTA", sed: "Sedoanalgesia", bnm: "Relajantes", elec: "Electrolitos", neuro: "Neurología", dig: "Digestivo y corticoides", otros: "Insulina, heparina…", antid: "Antídotos", abx: "Antimicrobianos", sol: "NPT, sangre, sueros" };
-  const g = [["todos", "Todos"], ...Object.keys(GRUPOS).map(k => [k, CHIP[k] || GRUPOS[k]])];
-  $("#gchips").innerHTML = g.map(([k, v]) => `<button type="button" class="chip" data-g="${k}" aria-pressed="${k === grupoSel}">${esc(v)}</button>`).join("");
-}
-function subline(d) {
-  if (d.dil) { const s = d.dil.find(x => x.std) || d.dil[0]; return `${fmt(s.c)} ${s.u} en ${fmt(s.v)} ml · ${d.dosis ? d.dosis.min === d.dosis.max ? fmt(d.dosis.min) : fmt(d.dosis.min) + "–" + fmt(d.dosis.max) : ""} ${d.dosis ? d.dosis.u : ""}`; }
-  if (d.dosisTxt) return d.dosisTxt;
-  return (d.pres || [""])[0];
-}
-function renderList() {
-  const q = norm($("#q").value.trim());
-  const match = d => !q || norm([d.n, ...(d.alias || [])].join(" ")).includes(q);
-  const items = FARMACOS.filter(d => (grupoSel === "todos" || d.g === grupoSel) && match(d));
-  if (!items.length) { $("#dlist").innerHTML = `<div class="empty">No hay resultados para «${esc($("#q").value)}».<br><span class="small">Prueba con el principio activo o el nombre comercial.</span></div>`; return; }
-  let html = "";
-  for (const [gk, gn] of Object.entries(GRUPOS)) {
-    const its = items.filter(d => d.g === gk).sort((a, b) => a.n.localeCompare(b.n, "es"));
-    if (!its.length) continue;
-    html += `<div class="ghead">${esc(gn)}</div><div class="dlist">` + its.map(d => `
-      <button type="button" class="ditem" data-id="${d.id}">
-        <div class="dmain"><div class="dn">${esc(d.n)}</div><div class="ds">${esc(subline(d))}</div>${tagsHTML(d)}</div>
-        <svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 6 6 6-6 6"/></svg>
-      </button>`).join("") + `</div>`;
-  }
-  $("#dlist").innerHTML = html;
-}
-
-/* ================================ Ficha ================================ */
-function ul(arr) { return arr && arr.length ? `<ul>${arr.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""; }
-function block(title, body) { return body ? `<div class="card"><div class="sec-t">${title}</div>${body}</div>` : ""; }
-function renderFicha(id) {
-  const d = BY[id];
-  if (!d) { go("farmacos"); return; }
-  const calc = d.tipo === "perf" && d.dil;
-  let h = `<button type="button" class="back" data-back>‹ Fármacos</button>
-    <div class="fhead"><div><h2>${esc(d.n)}</h2><div class="muted small">${esc(GRUPOS[d.g])}${d.alias && d.alias.length ? " · " + esc(d.alias.join(", ")) : ""}</div>${tagsHTML(d, true)}</div>
-    ${calc ? `<a class="btn" href="#calc/${d.id}">Calcular perfusión</a>` : ""}</div>`;
-  if (d.riesgo) h += `<div class="alert bad small"><b>Medicamento de alto riesgo</b>Doble chequeo independiente de la preparación y de la programación de la bomba.</div>`;
-  if (d.tipo === "abx") h += `<div class="alert info small"><b>Dosis orientativas</b>Adulto con función renal normal. Ajusta siempre a la prescripción, la función renal y los niveles.</div>`;
-  h += block("Presentación", ul(d.pres));
-  let prep = "";
-  if (d.dil) {
-    prep += `<div class="tscroll"><table class="tbl"><thead><tr><th>Dilución</th><th>Concentración</th></tr></thead><tbody>` +
-      d.dil.map(x => `<tr class="${x.std ? "std" : ""}"><td><b>${fmt(x.c)} ${x.u} en ${fmt(x.v)} ml</b>${x.std ? ` <span class="tag ok">Habitual</span>` : ""}<div class="muted small">${esc(x.l)} · ${esc(x.d)}</div></td><td class="num">${concText(x.c, x.u, x.v)}</td></tr>`).join("") +
-      `</tbody></table></div><p class="small muted">Diluciones frecuentes en UCI españolas. Usa la de tu protocolo.</p>`;
-  }
-  prep += ul(d.prep);
-  h += block("Preparación", prep);
-  let dos = "";
-  if (d.dosis) dos += `<p><b>${d.dosis.min === d.dosis.max ? fmt(d.dosis.min) : fmt(d.dosis.min) + " – " + fmt(d.dosis.max)} ${esc(d.dosis.u)}</b></p><p>${esc(d.dosis.txt)}</p>`;
-  if (d.dosisTxt) dos += `<p>${esc(d.dosisTxt)}</p>`;
-  if (d.carga) dos += `<p><b>Bolo / carga:</b> ${esc(d.carga)}</p>`;
-  h += block("Dosis", dos);
-  let adm = `<dl class="kv">`;
-  if (d.via) adm += `<dt>Vía</dt><dd>${VIA[d.via][1]}${d.viaTxt ? ". " + esc(d.viaTxt) : ""}</dd>`;
-  if (d.luz) adm += `<dt>Luz</dt><dd>${d.luz === "vaso" ? "Luz de vasoactivos (sin bolos ni extracciones). Puede compartirla con otros vasoactivos compatibles." : d.luz === "excl" ? "Exclusiva: no compartir con otros fármacos." : "Puede compartir luz con fármacos compatibles (ver abajo)."}</dd>`;
-  if (d.dlt) adm += `<dt>Diluyente</dt><dd>${esc(d.dlt)}</dd>`;
-  if (d.estab) adm += `<dt>Estabilidad</dt><dd>${esc(d.estab)}</dd>`;
-  adm += `</dl>` + ul(d.admin);
-  h += block("Administración", adm);
-  // Compatibilidad
-  let cp = "";
-  const others = FARMACOS.filter(o => o.id !== d.id && (o.tipo !== "abx" || o.id === "ceftriaxona"));
-  const C = others.filter(o => compat(d.id, o.id) === "C" && o.id !== "sueros");
-  const I = others.filter(o => compat(d.id, o.id) === "I");
-  if (d.id === "fenitoina") cp += `<p><b>Incompatible con todo</b> salvo SF.</p>`;
-  else {
-    if (C.length) cp += `<p class="small muted" style="margin-bottom:4px">Compatible en Y con:</p><div class="clist">${C.map(o => `<a class="tag ok" href="#f/${o.id}">${esc(o.n)}</a>`).join("")}</div>`;
-    if (I.length) cp += `<p class="small muted" style="margin:10px 0 4px">Incompatible con:</p><div class="clist">${I.map(o => `<a class="tag bad" href="#f/${o.id}">${esc(o.n)}</a>`).join("")}</div>`;
-  }
-  if (d.incomp) cp += `<p style="margin-top:10px">${esc(d.incomp)}</p>`;
-  if (cp) cp += `<p class="small muted">Lo que no aparece como compatible: no mezclar sin consultar.</p>`;
-  h += block("Compatibilidad", cp);
-  h += block("Cuidados de enfermería", ul(d.cuid));
-  const fu = typeof FUENTES !== "undefined" && FUENTES[d.id];
-  h += fu
-    ? `<p class="fsrc ok">✓ Contrastado con la ficha técnica de <a href="https://cima.aemps.es/cima/dochtml/ft/${fu[0]}/FT_${fu[0]}.html" target="_blank" rel="noopener">${esc(fu[1])}</a> (AEMPS-CIMA, nº ${fu[0]}). Otras marcas pueden diferir: mira la ficha del envase que uses.</p>`
-    : `<p class="fsrc">Pendiente de contrastar con la ficha técnica. Datos de práctica habitual: verifica con tu protocolo.</p>`;
-  $("#v-ficha").innerHTML = h;
-}
-
-/* ============================== Calculadora ============================== */
-const PERF = FARMACOS.filter(d => d.tipo === "perf" && d.dil && d.dosis);
-const cs = { id: PERF[0].id, dil: 0, mode: "d2r", unit: null };
-function fillCalcDrugs() {
-  let h = `<option value="__manual">— Otro fármaco (manual) —</option>`;
-  for (const [gk, gn] of Object.entries(GRUPOS)) {
-    const its = PERF.filter(d => d.g === gk);
-    if (its.length) h += `<optgroup label="${esc(gn)}">` + its.map(d => `<option value="${d.id}">${esc(d.n)}</option>`).join("") + `</optgroup>`;
-  }
-  $("#cDrug").innerHTML = h;
-}
-function setCalcDrug(id) {
-  cs.id = id;
-  const d = BY[id];
-  $("#cDrug").value = d ? id : "__manual";
-  let h = "";
-  if (d) {
-    const si = Math.max(0, d.dil.findIndex(x => x.std));
-    cs.dil = si;
-    h = d.dil.map((x, i) => `<option value="${i}">${esc(x.l)}: ${fmt(x.c)} ${x.u} en ${fmt(x.v)} ml</option>`).join("");
-    cs.unit = d.dosis.u;
-  } else { cs.dil = "custom"; cs.unit = "mcg/kg/min"; }
-  h += `<option value="custom">Personalizada…</option>`;
-  $("#cDil").innerHTML = h;
-  $("#cDil").value = String(cs.dil);
-  if (d) { const x = d.dil[cs.dil]; $("#cAmt").value = x.c; $("#cAmtU").value = x.u; $("#cVol").value = x.v; }
-  $("#cVal").value = d && cs.mode === "d2r" ? "" : "";
-  fillUnits();
-  calc();
-}
-function curDil() {
-  const d = BY[cs.id];
-  if (cs.dil !== "custom" && d) return d.dil[cs.dil];
-  return { c: num($("#cAmt").value), u: $("#cAmtU").value, v: num($("#cVol").value) };
-}
-function fillUnits() {
-  const x = curDil();
-  const fam = AMT[x.u].fam;
-  const units = Object.keys(UNITS).filter(u => UNITS[u].fam === fam);
-  if (!units.includes(cs.unit)) cs.unit = units[0];
-  $("#cUnit").innerHTML = units.map(u => `<option ${u === cs.unit ? "selected" : ""}>${u}</option>`).join("");
-}
-function calc() {
-  const d = BY[cs.id];
-  const x = curDil();
-  $("#cCustom").hidden = cs.dil !== "custom";
-  const okDil = x.c > 0 && x.v > 0;
-  $("#cConc").innerHTML = okDil ? `<div class="conc"><span>Concentración</span><span>${concText(x.c, x.u, x.v)}</span></div>` : "";
-  const u = UNITS[cs.unit];
-  $("#cWrapKg").hidden = !u.kg;
-  const kg = num($("#cKg").value);
-  $("#cValLbl").textContent = cs.mode === "d2r" ? `Dosis (${cs.unit})` : "Ritmo (ml/h)";
-  const val = num($("#cVal").value);
-  const out = $("#cOut");
-  if (!okDil) { out.innerHTML = `<div class="alert warn small"><b>Falta la dilución</b>Indica cantidad y volumen final.</div>`; $("#cTable").innerHTML = ""; return; }
-  if (u.kg && !(kg > 0)) { out.innerHTML = `<div class="alert info small"><b>Introduce el peso</b>Esta unidad de dosis va por kg.</div>`; $("#cTable").innerHTML = ""; return; }
-  const conc = x.c * AMT[x.u].f / x.v;          // unidad base por ml
-  const F = factor(cs.unit, kg);                 // base/h por unidad de dosis
-  renderTable(d, conc, kg);
-  if (!(val >= 0) || $("#cVal").value === "") { out.innerHTML = ""; return; }
-  let rate, dose;
-  if (cs.mode === "d2r") { dose = val; rate = dose * F / conc; } else { rate = val; dose = rate * conc / F; }
-  const baseH = rate * conc;
-  let h = `<div class="result">`;
-  if (cs.mode === "d2r") h += `<div class="big">${fmt(rate, rate < 1 ? 2 : 1)} <small>ml/h</small></div><div class="sub">para ${fmt(dose)} ${cs.unit}${u.kg ? ` con ${fmt(kg)} kg` : ""}</div>`;
-  else h += `<div class="big">${fmt(dose)} <small>${cs.unit}</small></div><div class="sub">a ${fmt(rate)} ml/h${u.kg ? ` con ${fmt(kg)} kg` : ""}</div>`;
-  // equivalencias
-  const fam = UNITS[cs.unit].fam;
-  const EQ = { mass: u.kg ? ["mcg/min", "mg/h"] : ["mcg/min", "mg/h", "mg/24h"], UI: ["UI/min", "UI/h"], mEq: [] };
-  const eq = EQ[fam].filter(k => k !== cs.unit);
-  if (eq.length && baseH > 0) h += `<div class="sub">Equivale a: ${eq.map(k => `${fmt(baseH / factor(k, kg))} ${k}`).join(" · ")}</div>`;
-  if (rate > 0) {
-    const min = Math.round(x.v / rate * 60), hh = Math.floor(min / 60), mm = min % 60;
-    h += `<div class="sub">La ${x.v <= 60 ? "jeringa" : "bolsa"} de ${fmt(x.v)} ml dura ≈ ${hh ? hh + " h" + (mm ? " " + mm + " min" : "") : mm + " min"}</div>`;
-  }
-  h += `</div>`;
-  if (d && cs.unit === d.dosis.u && dose > 0 && (dose < d.dosis.min * 0.999 || dose > d.dosis.max * 1.001))
-    h += `<div class="alert warn small"><b>Fuera del rango habitual</b>Rango orientativo ${fmt(d.dosis.min)}–${fmt(d.dosis.max)} ${d.dosis.u}. Comprueba la prescripción y el cálculo.</div>`;
-  if (rate > 0 && rate < 1) h += `<div class="alert info small"><b>Ritmo muy bajo</b>Con menos de 1 ml/h, pequeños cambios o el arrastre de otras perfusiones alteran mucho la dosis. Valora una dilución menos concentrada.</div>`;
-  if (rate > 100) h += `<div class="alert warn small"><b>Ritmo muy alto</b>Revisa la concentración elegida.</div>`;
-  out.innerHTML = h;
-}
-function niceSteps(min, max) {
-  if (!(max > min)) return [min];
-  const n = 8, raw = [];
-  for (let i = 0; i < n; i++) raw.push(min + (max - min) * i / (n - 1));
-  return [...new Set(raw.map(v => +v.toPrecision(2)))];
-}
-function renderTable(d, conc, kg) {
-  if (!d || cs.unit !== d.dosis.u || d.dosis.min === d.dosis.max) { $("#cTable").innerHTML = ""; return; }
-  const F = factor(cs.unit, kg);
-  const rows = niceSteps(d.dosis.min, d.dosis.max).map(v => `<tr><td class="num">${fmt(v)} ${cs.unit}</td><td class="num"><b>${fmt(v * F / conc, 1)}</b> ml/h</td></tr>`).join("");
-  $("#cTable").innerHTML = `<details class="acc"><summary>Tabla rápida de ritmos (${esc(d.n)})</summary><div class="in"><p class="small muted" style="margin-top:0">Con la dilución elegida${UNITS[cs.unit].kg ? ` y ${fmt(kg)} kg` : ""}.</p><table class="tbl"><thead><tr><th>Dosis</th><th>Ritmo</th></tr></thead><tbody>${rows}</tbody></table></div></details>`;
-}
-function initCalc() {
-  fillCalcDrugs();
-  $("#cDrug").addEventListener("change", e => setCalcDrug(e.target.value));
-  $("#cDil").addEventListener("change", e => {
-    cs.dil = e.target.value === "custom" ? "custom" : +e.target.value;
-    const d = BY[cs.id];
-    if (d && cs.dil !== "custom") { const x = d.dil[cs.dil]; $("#cAmt").value = x.c; $("#cAmtU").value = x.u; $("#cVol").value = x.v; }
-    fillUnits(); calc();
-  });
-  $("#cAmtU").addEventListener("change", () => { fillUnits(); calc(); });
-  $("#cUnit").addEventListener("change", e => { cs.unit = e.target.value; calc(); });
-  for (const s of ["#cAmt", "#cVol", "#cKg", "#cVal"]) $(s).addEventListener("input", calc);
-  const setMode = m => { cs.mode = m; $("#mD2R").setAttribute("aria-pressed", m === "d2r"); $("#mR2D").setAttribute("aria-pressed", m === "r2d"); $("#cVal").value = ""; calc(); $("#cVal").focus(); };
-  $("#mD2R").addEventListener("click", () => setMode("d2r"));
-  $("#mR2D").addEventListener("click", () => setMode("r2d"));
-  setCalcDrug("noradrenalina");
-  // Otras calculadoras
-  const inter = () => { const v = num($("#iVol").value), m = num($("#iMin").value); $("#iOut").innerHTML = v > 0 && m > 0 ? `<div class="big">${fmt(v / m * 60, 1)} <small>ml/h</small></div><div class="sub">${fmt(v)} ml en ${fmt(m)} min</div>` : `<div class="sub">Introduce volumen y tiempo</div>`; };
-  const gotas = () => { const v = num($("#gVol").value), hh = num($("#gH").value), f = num($("#gF").value); $("#gOut").innerHTML = v > 0 && hh > 0 ? `<div class="big">${fmt(v * f / (hh * 60), 0)} <small>${f === 60 ? "microgotas" : "gotas"}/min</small></div><div class="sub">= ${fmt(v / hh, 1)} ml/h</div>` : `<div class="sub">Introduce volumen y tiempo</div>`; };
-  const bolo = () => { const dd = num($("#bDose").value), k = num($("#bKg").value), c = num($("#bConc").value); const mg = dd * k; $("#bOut").innerHTML = mg > 0 ? `<div class="big">${fmt(mg)} <small>mg</small></div>` + (c > 0 ? `<div class="sub">= <b>${fmt(mg / c, 2)} ml</b> de una solución de ${fmt(c)} mg/ml</div>` : `<div class="sub">Añade la concentración para saber los ml</div>`) : `<div class="sub">Introduce dosis y peso</div>`; };
-  for (const s of ["#iVol", "#iMin"]) $(s).addEventListener("input", inter);
-  for (const s of ["#gVol", "#gH", "#gF"]) $(s).addEventListener("input", gotas);
-  for (const s of ["#bDose", "#bKg", "#bConc"]) $(s).addEventListener("input", bolo);
-  inter(); gotas(); bolo();
-}
-
-/* ============================== Planificador de luces ============================== */
-const PLAN_ITEMS = FARMACOS.filter(d => d.tipo === "perf" || d.tipo === "sol" || d.id === "fenitoina");
-const sel = new Set();
-function renderPicker() {
-  const q = norm($("#pQ").value.trim());
-  const its = PLAN_ITEMS.filter(d => !q || norm([d.n, ...(d.alias || [])].join(" ")).includes(q)).sort((a, b) => a.n.localeCompare(b.n, "es"));
-  $("#pPick").innerHTML = its.map(d => `<label class="pick"><input type="checkbox" value="${d.id}" ${sel.has(d.id) ? "checked" : ""}><span>${esc(d.n)}</span>${d.luz === "vaso" ? `<span class="tag vaso">vasoactivo</span>` : d.luz === "excl" ? `<span class="tag warn">exclusiva</span>` : ""}</label>`).join("") || `<div class="empty small">Sin resultados</div>`;
-}
-function planificar(ids, nC, nP) {
-  const lumens = (nC ? LUCES_CVC[nC] : []).map(l => ({ ...l, central: true, items: [] }));
-  for (let i = 0; i < nP; i++) lumens.push({ k: "per", n: `Periférica ${i + 1}`, central: false, items: [] });
-  const ds = ids.map(id => BY[id]);
-  const pack = list => {
-    const bins = [];
-    for (const d of list) {
-      const b = bins.find(b => b.every(o => compat(d.id, o.id) === "C"));
-      b ? b.push(d) : bins.push([d]);
-    }
-    return bins;
-  };
-  const groups = [];
-  const excl = ds.filter(d => d.luz === "excl" || EXCLUSIVOS.has(d.id));
-  for (const d of excl) groups.push({ role: d.id === "npt" ? "npt" : d.id === "sangre" ? "sangre" : "excl", items: [d] });
-  for (const b of pack(ds.filter(d => d.luz === "vaso" && !excl.includes(d)))) groups.push({ role: "vaso", items: b });
-  for (const b of pack(ds.filter(d => d.luz === "comp" && !excl.includes(d)))) groups.push({ role: "comp", items: b });
-  const PREF = {
-    npt:    ["medial", "cuarta", "quinta", "distal", "proximal", "unica"],
-    sangre: ["distal", "per", "cuarta", "quinta", "medial", "proximal", "unica"],
-    vaso:   ["medial", "cuarta", "quinta", "distal", "proximal", "unica", "per"],
-    excl:   ["cuarta", "quinta", "distal", "per", "medial", "proximal", "unica"],
-    comp:   ["distal", "cuarta", "quinta", "per", "medial", "proximal", "unica"],
-  };
-  const ORDER = { npt: 0, sangre: 1, vaso: 2, excl: 3, comp: 4 };
-  groups.sort((a, b) => ORDER[a.role] - ORDER[b.role]);
-  const sinLuz = [];
-  for (const g of groups) {
-    const needC = g.items.some(d => d.via === "central");
-    let placed = false;
-    for (const k of PREF[g.role]) {
-      const l = lumens.find(l => l.k === k && !l.items.length && (l.central || !needC));
-      if (l) { l.items = g.items; l.role = g.role; placed = true; break; }
-    }
-    if (!placed) sinLuz.push(g);
-  }
-  return { lumens, sinLuz, ds };
-}
-const ROLE_TXT = { npt: "Nutrición parenteral: exclusiva", sangre: "Hemoderivados: solo con SF", vaso: "Vasoactivos: sin bolos ni extracciones", excl: "Luz exclusiva", comp: "Perfusiones compatibles entre sí" };
-function renderPlan() {
-  const ids = [...sel];
-  $("#pSel").innerHTML = ids.map(id => `<button type="button" class="chip" data-unsel="${id}" aria-pressed="true">${esc(BY[id].n)} ✕</button>`).join("");
-  const nC = +$("#pLuces").value, nP = +$("#pPer").value;
-  if (!ids.length) { $("#pOut").innerHTML = `<p class="empty small">Marca al menos una perfusión.</p>`; return; }
-  if (!nC && !nP) { $("#pOut").innerHTML = `<div class="alert bad"><b>Sin acceso venoso</b>Indica al menos una vía.</div>`; return; }
-  const { lumens, sinLuz, ds } = planificar(ids, nC, nP);
-  const warn = [];
-  let h = `<div class="sec-t" style="margin-top:16px">Reparto propuesto</div><div class="lumens">`;
-  for (const l of lumens) {
-    if (!l.items.length) {
-      h += `<div class="lumen free"><div class="lh"><b>${esc(l.n)}</b><span class="tag ok">Libre</span></div><div class="small muted">${l.central ? "Úsala para extracciones, bolos y medicación intermitente (antibióticos…)." : "Disponible para medicación intermitente o sueros."}</div></div>`;
-      continue;
-    }
-    const isV = l.role === "vaso";
-    h += `<div class="lumen ${isV ? "isvaso" : ""}"><div class="lh"><b>${esc(l.n)}</b>${isV ? `<span class="tag vaso">Vasoactivos</span>` : l.role === "comp" ? "" : `<span class="tag warn">Exclusiva</span>`}</div><ul>${l.items.map(d => `<li><a href="#f/${d.id}">${esc(d.n)}</a></li>`).join("")}</ul><div class="small muted" style="margin-top:4px">${ROLE_TXT[l.role]}</div></div>`;
-    if (!l.central) {
-      for (const d of l.items) {
-        if (d.luz === "vaso") warn.push(["warn", `${d.n} por periférica`, "Solo temporal: vena gruesa, vigilancia del punto cada hora y protocolo de extravasación."]);
-        else if (d.via === "central-pref") warn.push(["warn", `${d.n} por periférica`, "Mejor por vía central; si va por periférica, vigila flebitis y extravasación."]);
-      }
-    }
-  }
-  h += `</div>`;
-  if (sinLuz.length) {
-    warn.unshift(["bad", sinLuz.length > 1 ? `Faltan ${sinLuz.length} luces` : "Falta 1 luz", `Sin hueco para: ${sinLuz.map(g => g.items.map(d => d.n).join(" + ")).join("; ")}. Opciones: canalizar otra vía periférica (si el fármaco lo permite), catéter con más luces, o consultar con el médico y Farmacia si alguna perfusión puede pasar a intermitente o compartir luz.`]);
-  }
-  if (nC && !lumens.some(l => l.central && !l.items.length)) warn.push(["info", "No queda luz central libre", "Para extracciones y bolos tendrás que usar una luz sin vasoactivos ni NPT, lavando antes y después, o una vía periférica."]);
-  // pares con problemas
-  const pairs = [];
-  for (let i = 0; i < ds.length; i++) for (let j = i + 1; j < ds.length; j++) {
-    const r = compat(ds[i].id, ds[j].id);
-    if (r === "I") pairs.push(`<li><span class="tag bad">Incompatibles</span> ${esc(ds[i].n)} + ${esc(ds[j].n)}</li>`);
-  }
-  let w = warn.map(([c, t, m]) => `<div class="alert ${c} small"><b>${esc(t)}</b>${esc(m)}</div>`).join("");
-  if (pairs.length) w += `<div class="alert bad small"><b>Nunca en la misma luz</b><ul style="list-style:none;padding:0;margin:4px 0 0">${pairs.join("")}</ul></div>`;
-  w += `<p class="small muted">Propuesta orientativa: solo junta fármacos con compatibilidad comprobada. Lo que no tiene datos se separa. Ajusta al protocolo de tu unidad.</p>`;
-  $("#pOut").innerHTML = h + w;
-}
-function initPlan() {
-  renderPicker(); renderPlan();
-  $("#pQ").addEventListener("input", renderPicker);
-  $("#pPick").addEventListener("change", e => { if (e.target.type === "checkbox") { e.target.checked ? sel.add(e.target.value) : sel.delete(e.target.value); renderPlan(); } });
-  $("#pSel").addEventListener("click", e => { const b = e.target.closest("[data-unsel]"); if (b) { sel.delete(b.dataset.unsel); renderPicker(); renderPlan(); } });
-  $("#pLuces").addEventListener("change", renderPlan);
-  $("#pPer").addEventListener("change", renderPlan);
-}
-
-/* ============================== Compatibilidad ============================== */
-const X_ITEMS = FARMACOS.filter(d => d.tipo !== "abx" || d.id === "ceftriaxona").sort((a, b) => a.n.localeCompare(b.n, "es"));
-function initCompat() {
-  const opts = `<option value="">Elige…</option>` + X_ITEMS.map(d => `<option value="${d.id}">${esc(d.n)}</option>`).join("");
-  $("#xA").innerHTML = opts; $("#xB").innerHTML = opts;
-  $("#xA").addEventListener("change", renderCompat);
-  $("#xB").addEventListener("change", renderCompat);
-  renderCompat();
-}
-function renderCompat() {
-  const a = $("#xA").value, b = $("#xB").value;
-  if (a && b) {
-    const r = compat(a, b), t = COMPAT_TXT[r];
-    $("#xOut").innerHTML = `<div class="cres ${r === "S" ? "V" : r}"><div class="ic">${t[0]}</div><div><h3>${t[1]}</h3><div class="small">${esc(BY[a].n)} + ${esc(BY[b].n)}</div><p class="small" style="margin-bottom:0">${t[2]}</p></div></div>`;
-  } else $("#xOut").innerHTML = `<p class="small muted" style="margin:12px 0 0">Elige dos fármacos.</p>`;
-  const x = a || b;
-  if (!x) { $("#xList").innerHTML = ""; return; }
-  const d = BY[x];
-  const others = X_ITEMS.filter(o => o.id !== x && o.id !== "sueros");
-  const C = others.filter(o => compat(x, o.id) === "C"), I = others.filter(o => compat(x, o.id) === "I");
-  $("#xList").innerHTML = `<div class="card"><div class="sec-t">${esc(d.n)}: resumen</div>` +
-    (EXCLUSIVOS.has(x) ? `<p><b>Necesita luz exclusiva.</b></p>` : "") +
-    (C.length ? `<p class="small muted" style="margin-bottom:4px">Compatible en Y con:</p><div class="clist">${C.map(o => `<span class="tag ok">${esc(o.n)}</span>`).join("")}</div>` : `<p class="small">Sin compatibilidades comprobadas en esta base.</p>`) +
-    (I.length ? `<p class="small muted" style="margin:10px 0 4px">Incompatible con:</p><div class="clist">${I.map(o => `<span class="tag bad">${esc(o.n)}</span>`).join("")}</div>` : "") +
-    (d.incomp ? `<p class="small" style="margin-top:10px">${esc(d.incomp)}</p>` : "") + `</div>`;
-}
-
-/* ============================== Contenido estático ============================== */
+const CHIP = { vaso: "Vasoactivos", hta: "Antiarrítmicos / HTA", sed: "Sedoanalgesia", bnm: "Relajantes", elec: "Electrolitos", neuro: "Neurología", dig: "Digestivo y corticoides", otros: "Insulina, heparina…", antid: "Antídotos", abx: "Antimicrobianos", sol: "NPT, sangre, sueros" };
 const REGLAS = [
   ["Vasoactivos en luz propia", "No se ponen bolos, ni se extrae sangre, ni se lava esa luz: empujarías de golpe el fármaco que hay en el catéter (bolo de noradrenalina → crisis hipertensiva). Rotula la luz y la línea."],
   ["NPT en luz exclusiva", "Sin medicación, sin extracciones y sin medir PVC por ella. Es la luz con más riesgo de infección."],
@@ -2347,21 +1967,516 @@ const GUIA = [
       <li>ISMP-España: lista de medicamentos de alto riesgo.</li>
     </ul>`],
 ];
+
+</script>
+<script>
+/* Asistente UCI · lógica común a todos los idiomas.
+   Los textos clínicos están en datos.js (es) / datos.en.js (en); aquí solo los de la interfaz. */
+"use strict";
+const LANG = document.documentElement.lang === "en" ? "en" : "es";
+const I18N = {
+  es: {
+    locale: "es-ES", drugs: "Fármacos", noResults: q => `No hay resultados para «${q}».`, noResultsHint: "Prueba con el principio activo o el nombre comercial.",
+    all: "Todos", in: "en", highRisk: "Alto riesgo", vasoLumen: "Luz de vasoactivos", exclLumen: "Luz exclusiva",
+    via: { central: "Vía central", "central-pref": "Central preferente", periferica: "Periférica válida" },
+    flags: { foto: "Fotoproteger", nevera: "Nevera 2–8 °C", noPVC: "Sistema sin PVC", filtro: "Filtro" },
+    calcBtn: "Calcular perfusión", highRiskT: "Medicamento de alto riesgo", highRiskM: "Doble chequeo independiente de la preparación y de la programación de la bomba.",
+    abxT: "Dosis orientativas", abxM: "Adulto con función renal normal. Ajusta siempre a la prescripción, la función renal y los niveles.",
+    sPres: "Presentación", sPrep: "Preparación", sDose: "Dosis", sAdmin: "Administración", sCompat: "Compatibilidad", sCare: "Cuidados de enfermería",
+    dilution: "Dilución", concentration: "Concentración", usual: "Habitual", dilNote: "Diluciones frecuentes en UCI españolas. Usa la de tu protocolo.",
+    bolus: "Bolo / carga:", kRoute: "Vía", kLumen: "Luz", kDiluent: "Diluyente", kStab: "Estabilidad",
+    lumenTxt: { vaso: "Luz de vasoactivos (sin bolos ni extracciones). Puede compartirla con otros vasoactivos compatibles.", excl: "Exclusiva: no compartir con otros fármacos.", comp: "Puede compartir luz con fármacos compatibles (ver abajo)." },
+    phenyAll: "<b>Incompatible con todo</b> salvo SF.", compatWith: "Compatible en Y con:", incompatWith: "Incompatible con:", notListed: "Lo que no aparece como compatible: no mezclar sin consultar.",
+    srcOk: (url, name, n) => `✓ Contrastado con la ficha técnica de <a href="${url}" target="_blank" rel="noopener">${name}</a> (AEMPS-CIMA, nº ${n}). Otras marcas pueden diferir: mira la ficha del envase que uses.`,
+    srcPending: "Pendiente de contrastar con la ficha técnica. Datos de práctica habitual: verifica con tu protocolo.",
+    otherDrug: "— Otro fármaco (manual) —", custom: "Personalizada…", doseL: u => `Dosis (${u})`, rateL: "Ritmo (ml/h)",
+    noDilT: "Falta la dilución", noDilM: "Indica cantidad y volumen final.", noKgT: "Introduce el peso", noKgM: "Esta unidad de dosis va por kg.",
+    forDose: (d, kg) => `para ${d}${kg ? ` con ${kg} kg` : ""}`, atRate: (r, kg) => `a ${r} ml/h${kg ? ` con ${kg} kg` : ""}`, equals: "Equivale a:",
+    lasts: (bag, v, t) => `La ${bag ? "bolsa" : "jeringa"} de ${v} ml dura ≈ ${t}`,
+    outRangeT: "Fuera del rango habitual", outRangeM: r => `Rango orientativo ${r}. Comprueba la prescripción y el cálculo.`,
+    lowRateT: "Ritmo muy bajo", lowRateM: "Con menos de 1 ml/h, pequeños cambios o el arrastre de otras perfusiones alteran mucho la dosis. Valora una dilución menos concentrada.",
+    highRateT: "Ritmo muy alto", highRateM: "Revisa la concentración elegida.",
+    quickTable: n => `Tabla rápida de ritmos (${n})`, withDil: kg => `Con la dilución elegida${kg ? ` y ${kg} kg` : ""}.`, dose: "Dosis", rate: "Ritmo",
+    volTime: "Introduce volumen y tiempo", mlIn: (v, m) => `${v} ml en ${m} min`, drops: f => f === 60 ? "microgotas" : "gotas",
+    bolusMl: (ml, c) => `= <b>${ml} ml</b> de una solución de ${c} mg/ml`, addConc: "Añade la concentración para saber los ml", doseWeight: "Introduce dosis y peso",
+    vasoTag: "vasoactivo", exclTag: "exclusiva", none: "Sin resultados", peripheral: i => `Periférica ${i}`,
+    role: { npt: "Nutrición parenteral: exclusiva", sangre: "Hemoderivados: solo con SF", vaso: "Vasoactivos: sin bolos ni extracciones", excl: "Luz exclusiva", comp: "Perfusiones compatibles entre sí" },
+    markOne: "Marca al menos una perfusión.", noAccessT: "Sin acceso venoso", noAccessM: "Indica al menos una vía.", proposal: "Reparto propuesto", free: "Libre",
+    freeC: "Úsala para extracciones, bolos y medicación intermitente (antibióticos…).", freeP: "Disponible para medicación intermitente o sueros.", vasoactives: "Vasoactivos", exclusive: "Exclusiva",
+    perVasoT: n => `${n} por periférica`, perVasoM: "Solo temporal: vena gruesa, vigilancia del punto cada hora y protocolo de extravasación.", perPrefM: "Mejor por vía central; si va por periférica, vigila flebitis y extravasación.",
+    missing: n => n > 1 ? `Faltan ${n} luces` : "Falta 1 luz",
+    missingM: l => `Sin hueco para: ${l}. Opciones: canalizar otra vía periférica (si el fármaco lo permite), catéter con más luces, o consultar con el médico y Farmacia si alguna perfusión puede pasar a intermitente o compartir luz.`,
+    noFreeT: "No queda luz central libre", noFreeM: "Para extracciones y bolos tendrás que usar una luz sin vasoactivos ni NPT, lavando antes y después, o una vía periférica.",
+    incompTag: "Incompatibles", neverT: "Nunca en la misma luz", planNote: "Propuesta orientativa: solo junta fármacos con compatibilidad comprobada. Lo que no tiene datos se separa. Ajusta al protocolo de tu unidad.",
+    choose: "Elige…", chooseTwo: "Elige dos fármacos.", summary: n => `${n}: resumen`, needsExcl: "Necesita luz exclusiva.", noCompat: "Sin compatibilidades comprobadas en esta base.",
+    compat: {
+      C: ["✓", "Compatible en Y", "Hay datos consistentes de compatibilidad en Y a concentraciones habituales. Vigila igualmente turbidez o precipitado."],
+      I: ["✕", "Incompatible", "No los mezcles ni en la misma luz. Si no hay otra opción, lava la vía con SF antes y después y no los pases a la vez."],
+      V: ["?", "Sin datos suficientes: no mezclar", "No hay datos fiables o son contradictorios. Usa luces distintas o consulta con Farmacia."],
+      X: ["!", "Requiere luz exclusiva", "Uno de los dos debe ir por una luz propia (NPT, sangre, nitroprusiato, fenitoína, anfotericina, nimodipino, valproato)."],
+      S: ["=", "Es el mismo fármaco", ""],
+    },
+    height: "Introduce la talla en cm", pbw: "Peso predicho", vt: "Volumen corriente:",
+    effl: "Dosis de efluente prescrita", efflH: v => `${v} ml/h de efluente`, lowDoseT: "Por debajo de 20 ml/kg/h", lowDoseM: "La dosis entregada será aún menor por las paradas. Coméntalo con el médico.",
+    flows: "Introduce el peso y los flujos", ff: "Fracción de filtración:", ffHighT: "FF por encima del 25 %", ffHighM: "Más riesgo de coagulación del filtro: valora con el médico subir el flujo de sangre o pasar reposición a prefiltro.",
+    mapIcp: "Introduce PAM y PIC", cpp: "PPC", icpHighT: "PIC > 22 mmHg", call: "Avisa al médico.", cppLowT: "PPC por debajo de 60 mmHg", cppHighT: "PPC por encima de 90 mmHg", cppHighM: "SIBICC no recomienda subirla de forma rutinaria por encima de 90.",
+  },
+  en: {
+    locale: "en-GB", drugs: "Drugs", noResults: q => `No results for “${q}”.`, noResultsHint: "Try the generic or the brand name.",
+    all: "All", in: "in", highRisk: "High-alert", vasoLumen: "Vasoactive lumen", exclLumen: "Dedicated lumen",
+    via: { central: "Central line", "central-pref": "Central preferred", periferica: "Peripheral OK" },
+    flags: { foto: "Protect from light", nevera: "Fridge 2–8 °C", noPVC: "PVC-free set", filtro: "Filter" },
+    calcBtn: "Infusion calculator", highRiskT: "High-alert medication", highRiskM: "Independent double check of the preparation and the pump programming.",
+    abxT: "Guide doses", abxM: "Adult with normal renal function. Always adjust to the prescription, renal function and drug levels.",
+    sPres: "Presentation", sPrep: "Preparation", sDose: "Dose", sAdmin: "Administration", sCompat: "Compatibility", sCare: "Nursing care",
+    dilution: "Dilution", concentration: "Concentration", usual: "Usual", dilNote: "Dilutions commonly used in Spanish ICUs. Use the one in your local protocol.",
+    bolus: "Bolus / loading:", kRoute: "Route", kLumen: "Lumen", kDiluent: "Diluent", kStab: "Stability",
+    lumenTxt: { vaso: "Vasoactive lumen (no boluses, no blood sampling). May be shared with other compatible vasoactives.", excl: "Dedicated: do not share with other drugs.", comp: "May share a lumen with compatible drugs (see below)." },
+    phenyAll: "<b>Incompatible with everything</b> except NS.", compatWith: "Y-site compatible with:", incompatWith: "Incompatible with:", notListed: "Anything not listed as compatible: do not mix without checking.",
+    srcOk: (url, name, n) => `✓ Checked against the Spanish SmPC of <a href="${url}" target="_blank" rel="noopener">${name}</a> (AEMPS-CIMA no. ${n}). Other brands may differ: check the leaflet of the product you use.`,
+    srcPending: "Not yet checked against the SmPC. Common practice data: verify with your local protocol.",
+    otherDrug: "— Other drug (manual) —", custom: "Custom…", doseL: u => `Dose (${u})`, rateL: "Rate (ml/h)",
+    noDilT: "Dilution missing", noDilM: "Enter amount and final volume.", noKgT: "Enter the weight", noKgM: "This dose unit is weight-based.",
+    forDose: (d, kg) => `for ${d}${kg ? ` at ${kg} kg` : ""}`, atRate: (r, kg) => `at ${r} ml/h${kg ? `, ${kg} kg` : ""}`, equals: "Equivalent to:",
+    lasts: (bag, v, t) => `The ${v} ml ${bag ? "bag" : "syringe"} lasts ≈ ${t}`,
+    outRangeT: "Outside the usual range", outRangeM: r => `Guide range ${r}. Check the prescription and the calculation.`,
+    lowRateT: "Very low rate", lowRateM: "Below 1 ml/h, small changes or the flow of other infusions change the dose a lot. Consider a less concentrated dilution.",
+    highRateT: "Very high rate", highRateM: "Check the concentration you chose.",
+    quickTable: n => `Quick rate table (${n})`, withDil: kg => `With the chosen dilution${kg ? ` and ${kg} kg` : ""}.`, dose: "Dose", rate: "Rate",
+    volTime: "Enter volume and time", mlIn: (v, m) => `${v} ml over ${m} min`, drops: f => f === 60 ? "microdrops" : "drops",
+    bolusMl: (ml, c) => `= <b>${ml} ml</b> of a ${c} mg/ml solution`, addConc: "Add the concentration to get the ml", doseWeight: "Enter dose and weight",
+    vasoTag: "vasoactive", exclTag: "dedicated", none: "No results", peripheral: i => `Peripheral ${i}`,
+    role: { npt: "Parenteral nutrition: dedicated", sangre: "Blood products: NS only", vaso: "Vasoactives: no boluses or sampling", excl: "Dedicated lumen", comp: "Mutually compatible infusions" },
+    markOne: "Tick at least one infusion.", noAccessT: "No venous access", noAccessM: "Enter at least one line.", proposal: "Suggested allocation", free: "Free",
+    freeC: "Use it for blood sampling, boluses and intermittent drugs (antibiotics…).", freeP: "Available for intermittent drugs or fluids.", vasoactives: "Vasoactives", exclusive: "Dedicated",
+    perVasoT: n => `${n} via peripheral line`, perVasoM: "Temporary only: large vein, hourly site checks and extravasation protocol.", perPrefM: "Central line preferred; if peripheral, watch for phlebitis and extravasation.",
+    missing: n => n > 1 ? `${n} lumens short` : "1 lumen short",
+    missingM: l => `No room for: ${l}. Options: another peripheral line (if the drug allows it), a catheter with more lumens, or ask the doctor and pharmacy whether an infusion can become intermittent or share a lumen.`,
+    noFreeT: "No free central lumen left", noFreeM: "For sampling and boluses you will need a lumen without vasoactives or PN, flushing before and after, or a peripheral line.",
+    incompTag: "Incompatible", neverT: "Never in the same lumen", planNote: "Guidance only: it only combines drugs with documented compatibility. Drugs without data are kept apart. Adapt to your unit's protocol.",
+    choose: "Choose…", chooseTwo: "Choose two drugs.", summary: n => `${n}: summary`, needsExcl: "Needs a dedicated lumen.", noCompat: "No documented compatibilities in this database.",
+    compat: {
+      C: ["✓", "Y-site compatible", "Consistent data support Y-site compatibility at usual concentrations. Still watch for haze or precipitate."],
+      I: ["✕", "Incompatible", "Do not mix them, not even in the same lumen. If there is no alternative, flush with NS before and after and never run them together."],
+      V: ["?", "Insufficient data: do not mix", "There are no reliable data, or they conflict. Use separate lumens or ask pharmacy."],
+      X: ["!", "Needs a dedicated lumen", "One of them must run in its own lumen (PN, blood, nitroprusside, phenytoin, amphotericin, nimodipine, valproate)."],
+      S: ["=", "Same drug", ""],
+    },
+    height: "Enter height in cm", pbw: "Predicted body weight", vt: "Tidal volume:",
+    effl: "Prescribed effluent dose", efflH: v => `${v} ml/h of effluent`, lowDoseT: "Below 20 ml/kg/h", lowDoseM: "The delivered dose will be even lower because of downtime. Discuss with the doctor.",
+    flows: "Enter weight and flows", ff: "Filtration fraction:", ffHighT: "FF above 25 %", ffHighM: "Higher risk of filter clotting: discuss raising blood flow or moving replacement to pre-filter.",
+    mapIcp: "Enter MAP and ICP", cpp: "CPP", icpHighT: "ICP > 22 mmHg", call: "Call the doctor.", cppLowT: "CPP below 60 mmHg", cppHighT: "CPP above 90 mmHg", cppHighM: "SIBICC does not recommend routinely raising it above 90.",
+  },
+};
+const T = I18N[LANG];
+
+/* ============================== Utilidades ============================== */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const norm = s => String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+function fmt(n, maxDec) {
+  if (n == null || !isFinite(n)) return "—";
+  if (maxDec == null) {
+    const a = Math.abs(n);
+    maxDec = a >= 100 ? 0 : a >= 10 ? 1 : a >= 1 ? 2 : a >= 0.1 ? 3 : 4;
+  }
+  return n.toLocaleString(T.locale, { maximumFractionDigits: maxDec, useGrouping: true });
+}
+/* Unidades: internamente «UI»; en inglés se muestran como «IU». */
+const U = s => LANG === "en" ? String(s).replace(/\bUI\b/g, "IU") : String(s);
+const num = v => { const x = parseFloat(String(v).replace(",", ".")); return isFinite(x) ? x : NaN; };
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch {} },
+};
+const BY = Object.fromEntries(FARMACOS.map(d => [d.id, d]));
+const byName = (a, b) => a.n.localeCompare(b.n, LANG);
+const dur = min => { const hh = Math.floor(min / 60), mm = min % 60; return hh ? hh + " h" + (mm ? " " + mm + " min" : "") : mm + " min"; };
+
+/* ======================== Compatibilidad en Y ======================== */
+const pairKey = (a, b) => [a, b].sort().join("|");
+const SET_C = new Set(COMPAT_C.map(p => pairKey(...p.split("|"))));
+const SET_I = new Set(COMPAT_I.map(p => pairKey(...p.split("|"))));
+const EXCLUSIVOS = new Set(["npt", "sangre", "nitroprusiato", "fenitoina", "anfotericina", "nimodipino", "valproico"]);
+function compat(a, b) {
+  if (a === b) return "S";
+  if (a === "fenitoina" || b === "fenitoina") return "I";
+  const k = pairKey(a, b);
+  if (SET_I.has(k)) return "I";
+  if (EXCLUSIVOS.has(a) || EXCLUSIVOS.has(b)) return "X";
+  if (a === "sueros" || b === "sueros") return (a === "ceftriaxona" || b === "ceftriaxona") ? "V" : "C";
+  if (SET_C.has(k)) return "C";
+  return "V";
+}
+
+/* ============================ Unidades ============================ */
+const AMT = { mcg: { fam: "mass", f: 0.001 }, mg: { fam: "mass", f: 1 }, g: { fam: "mass", f: 1000 }, UI: { fam: "UI", f: 1 }, mEq: { fam: "mEq", f: 1 } };
+/* k: factor para pasar la dosis a «unidad base por hora» (mg/h, UI/h o mEq/h) */
+const UNITS = {
+  "mcg/kg/min": { fam: "mass", kg: true, k: 0.06 },
+  "mcg/kg/h":   { fam: "mass", kg: true, k: 0.001 },
+  "mg/kg/h":    { fam: "mass", kg: true, k: 1 },
+  "mcg/min":    { fam: "mass", k: 0.06 },
+  "mcg/h":      { fam: "mass", k: 0.001 },
+  "mg/min":     { fam: "mass", k: 60 },
+  "mg/h":       { fam: "mass", k: 1 },
+  "mg/24h":     { fam: "mass", k: 1 / 24 },
+  "g/h":        { fam: "mass", k: 1000 },
+  "UI/min":     { fam: "UI", k: 60 },
+  "UI/h":       { fam: "UI", k: 1 },
+  "UI/kg/h":    { fam: "UI", kg: true, k: 1 },
+  "mEq/h":      { fam: "mEq", k: 1 },
+};
+function factor(unit, kg) { const u = UNITS[unit]; return u.k * (u.kg ? kg : 1); }
+function concText(c, u, v) {
+  const per = c / v;
+  if (u === "mg" && per < 1) return `${fmt(per)} mg/ml = <b>${fmt(per * 1000)} mcg/ml</b>`;
+  if (u === "mcg" && per >= 1000) return `${fmt(per)} mcg/ml = <b>${fmt(per / 1000)} mg/ml</b>`;
+  if (u === "g") return `${fmt(per)} g/ml = <b>${fmt(per * 1000)} mg/ml</b>`;
+  return `<b>${fmt(per)} ${U(u)}/ml</b>`;
+}
+const VIA_C = { central: "bad", "central-pref": "warn", periferica: "ok" };
+const FLAG_C = { foto: "info", nevera: "info", noPVC: "warn", filtro: "info" };
+function tagsHTML(d, full) {
+  const t = [];
+  if (d.riesgo) t.push(`<span class="tag bad">${T.highRisk}</span>`);
+  if (d.luz === "vaso") t.push(`<span class="tag vaso">${T.vasoLumen}</span>`);
+  if (d.luz === "excl") t.push(`<span class="tag warn">${T.exclLumen}</span>`);
+  if (full && d.via) t.push(`<span class="tag ${VIA_C[d.via]}">${T.via[d.via]}</span>`);
+  else if (d.via === "central") t.push(`<span class="tag bad">${T.via.central}</span>`);
+  if (full) for (const f of d.flags || []) t.push(`<span class="tag ${FLAG_C[f]}">${T.flags[f]}</span>`);
+  return t.length ? `<div class="tags">${t.join("")}</div>` : "";
+}
+const rangeTxt = ds => (ds.min === ds.max ? fmt(ds.min) : fmt(ds.min) + "–" + fmt(ds.max)) + " " + U(ds.u);
+
+/* ============================ Lista de fármacos ============================ */
+let grupoSel = "todos";
+function renderChips() {
+  const g = [["todos", T.all], ...Object.keys(GRUPOS).map(k => [k, CHIP[k] || GRUPOS[k]])];
+  $("#gchips").innerHTML = g.map(([k, v]) => `<button type="button" class="chip" data-g="${k}" aria-pressed="${k === grupoSel}">${esc(v)}</button>`).join("");
+}
+function subline(d) {
+  if (d.dil) { const s = d.dil.find(x => x.std) || d.dil[0]; return `${fmt(s.c)} ${U(s.u)} ${T.in} ${fmt(s.v)} ml · ${d.dosis ? rangeTxt(d.dosis) : ""}`; }
+  if (d.dosisTxt) return d.dosisTxt;
+  return (d.pres || [""])[0];
+}
+function renderList() {
+  const q = norm($("#q").value.trim());
+  const match = d => !q || norm([d.n, ...(d.alias || [])].join(" ")).includes(q);
+  const items = FARMACOS.filter(d => (grupoSel === "todos" || d.g === grupoSel) && match(d));
+  if (!items.length) { $("#dlist").innerHTML = `<div class="empty">${esc(T.noResults($("#q").value))}<br><span class="small">${T.noResultsHint}</span></div>`; return; }
+  let html = "";
+  for (const [gk, gn] of Object.entries(GRUPOS)) {
+    const its = items.filter(d => d.g === gk).sort(byName);
+    if (!its.length) continue;
+    html += `<div class="ghead">${esc(gn)}</div><div class="dlist">` + its.map(d => `
+      <button type="button" class="ditem" data-id="${d.id}">
+        <div class="dmain"><div class="dn">${esc(d.n)}</div><div class="ds">${esc(subline(d))}</div>${tagsHTML(d)}</div>
+        <svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 6 6 6-6 6"/></svg>
+      </button>`).join("") + `</div>`;
+  }
+  $("#dlist").innerHTML = html;
+}
+
+/* ================================ Ficha ================================ */
+function ul(arr) { return arr && arr.length ? `<ul>${arr.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""; }
+function block(title, body) { return body ? `<div class="card"><div class="sec-t">${title}</div>${body}</div>` : ""; }
+function renderFicha(id) {
+  const d = BY[id];
+  if (!d) { go("farmacos"); return; }
+  const calc = d.tipo === "perf" && d.dil;
+  let h = `<button type="button" class="back" data-back>‹ ${T.drugs}</button>
+    <div class="fhead"><div><h2>${esc(d.n)}</h2><div class="muted small">${esc(GRUPOS[d.g])}${(d.aliasVer || d.alias || []).length ? " · " + esc((d.aliasVer || d.alias).join(", ")) : ""}</div>${tagsHTML(d, true)}</div>
+    ${calc ? `<a class="btn" href="#calc/${d.id}">${T.calcBtn}</a>` : ""}</div>`;
+  if (d.riesgo) h += `<div class="alert bad small"><b>${T.highRiskT}</b>${T.highRiskM}</div>`;
+  if (d.tipo === "abx") h += `<div class="alert info small"><b>${T.abxT}</b>${T.abxM}</div>`;
+  h += block(T.sPres, ul(d.pres));
+  let prep = "";
+  if (d.dil) {
+    prep += `<div class="tscroll"><table class="tbl"><thead><tr><th>${T.dilution}</th><th>${T.concentration}</th></tr></thead><tbody>` +
+      d.dil.map(x => `<tr class="${x.std ? "std" : ""}"><td><b>${fmt(x.c)} ${U(x.u)} ${T.in} ${fmt(x.v)} ml</b>${x.std ? ` <span class="tag ok">${T.usual}</span>` : ""}<div class="muted small">${esc(x.l)} · ${esc(x.d)}</div></td><td class="num">${concText(x.c, x.u, x.v)}</td></tr>`).join("") +
+      `</tbody></table></div><p class="small muted">${T.dilNote}</p>`;
+  }
+  prep += ul(d.prep);
+  h += block(T.sPrep, prep);
+  let dos = "";
+  if (d.dosis) dos += `<p><b>${esc(rangeTxt(d.dosis))}</b></p><p>${esc(d.dosis.txt)}</p>`;
+  if (d.dosisTxt) dos += `<p>${esc(d.dosisTxt)}</p>`;
+  if (d.carga) dos += `<p><b>${T.bolus}</b> ${esc(d.carga)}</p>`;
+  h += block(T.sDose, dos);
+  let adm = `<dl class="kv">`;
+  if (d.via) adm += `<dt>${T.kRoute}</dt><dd>${T.via[d.via]}${d.viaTxt ? ". " + esc(d.viaTxt) : ""}</dd>`;
+  if (d.luz) adm += `<dt>${T.kLumen}</dt><dd>${T.lumenTxt[d.luz]}</dd>`;
+  if (d.dlt) adm += `<dt>${T.kDiluent}</dt><dd>${esc(d.dlt)}</dd>`;
+  if (d.estab) adm += `<dt>${T.kStab}</dt><dd>${esc(d.estab)}</dd>`;
+  adm += `</dl>` + ul(d.admin);
+  h += block(T.sAdmin, adm);
+  let cp = "";
+  const others = FARMACOS.filter(o => o.id !== d.id && (o.tipo !== "abx" || o.id === "ceftriaxona"));
+  const C = others.filter(o => compat(d.id, o.id) === "C" && o.id !== "sueros");
+  const I = others.filter(o => compat(d.id, o.id) === "I");
+  if (d.id === "fenitoina") cp += `<p>${T.phenyAll}</p>`;
+  else {
+    if (C.length) cp += `<p class="small muted" style="margin-bottom:4px">${T.compatWith}</p><div class="clist">${C.map(o => `<a class="tag ok" href="#f/${o.id}">${esc(o.n)}</a>`).join("")}</div>`;
+    if (I.length) cp += `<p class="small muted" style="margin:10px 0 4px">${T.incompatWith}</p><div class="clist">${I.map(o => `<a class="tag bad" href="#f/${o.id}">${esc(o.n)}</a>`).join("")}</div>`;
+  }
+  if (d.incomp) cp += `<p style="margin-top:10px">${esc(d.incomp)}</p>`;
+  if (cp) cp += `<p class="small muted">${T.notListed}</p>`;
+  h += block(T.sCompat, cp);
+  h += block(T.sCare, ul(d.cuid));
+  const fu = FUENTES[d.id];
+  h += fu
+    ? `<p class="fsrc ok">${T.srcOk(`https://cima.aemps.es/cima/dochtml/ft/${fu[0]}/FT_${fu[0]}.html`, esc(fu[1]), fu[0])}</p>`
+    : `<p class="fsrc">${T.srcPending}</p>`;
+  $("#v-ficha").innerHTML = h;
+}
+
+/* ============================== Calculadora ============================== */
+const PERF = FARMACOS.filter(d => d.tipo === "perf" && d.dil && d.dosis);
+const cs = { id: PERF[0].id, dil: 0, mode: "d2r", unit: null };
+function fillCalcDrugs() {
+  let h = `<option value="__manual">${T.otherDrug}</option>`;
+  for (const [gk, gn] of Object.entries(GRUPOS)) {
+    const its = PERF.filter(d => d.g === gk).sort(byName);
+    if (its.length) h += `<optgroup label="${esc(gn)}">` + its.map(d => `<option value="${d.id}">${esc(d.n)}</option>`).join("") + `</optgroup>`;
+  }
+  $("#cDrug").innerHTML = h;
+}
+function setCalcDrug(id) {
+  cs.id = id;
+  const d = BY[id];
+  $("#cDrug").value = d ? id : "__manual";
+  let h = "";
+  if (d) {
+    cs.dil = Math.max(0, d.dil.findIndex(x => x.std));
+    h = d.dil.map((x, i) => `<option value="${i}">${esc(x.l)}: ${fmt(x.c)} ${U(x.u)} ${T.in} ${fmt(x.v)} ml</option>`).join("");
+    cs.unit = d.dosis.u;
+  } else { cs.dil = "custom"; cs.unit = "mcg/kg/min"; }
+  h += `<option value="custom">${T.custom}</option>`;
+  $("#cDil").innerHTML = h;
+  $("#cDil").value = String(cs.dil);
+  if (d) { const x = d.dil[cs.dil]; $("#cAmt").value = x.c; $("#cAmtU").value = x.u; $("#cVol").value = x.v; }
+  $("#cVal").value = "";
+  fillUnits();
+  calc();
+}
+function curDil() {
+  const d = BY[cs.id];
+  if (cs.dil !== "custom" && d) return d.dil[cs.dil];
+  return { c: num($("#cAmt").value), u: $("#cAmtU").value, v: num($("#cVol").value) };
+}
+function fillUnits() {
+  const fam = AMT[curDil().u].fam;
+  const units = Object.keys(UNITS).filter(u => UNITS[u].fam === fam);
+  if (!units.includes(cs.unit)) cs.unit = units[0];
+  $("#cUnit").innerHTML = units.map(u => `<option value="${u}" ${u === cs.unit ? "selected" : ""}>${U(u)}</option>`).join("");
+}
+function calc() {
+  const d = BY[cs.id];
+  const x = curDil();
+  $("#cCustom").hidden = cs.dil !== "custom";
+  const okDil = x.c > 0 && x.v > 0;
+  $("#cConc").innerHTML = okDil ? `<div class="conc"><span>${T.concentration}</span><span>${concText(x.c, x.u, x.v)}</span></div>` : "";
+  const u = UNITS[cs.unit];
+  $("#cWrapKg").hidden = !u.kg;
+  const kg = num($("#cKg").value);
+  $("#cValLbl").textContent = cs.mode === "d2r" ? T.doseL(U(cs.unit)) : T.rateL;
+  const val = num($("#cVal").value);
+  const out = $("#cOut");
+  if (!okDil) { out.innerHTML = `<div class="alert warn small"><b>${T.noDilT}</b>${T.noDilM}</div>`; $("#cTable").innerHTML = ""; return; }
+  if (u.kg && !(kg > 0)) { out.innerHTML = `<div class="alert info small"><b>${T.noKgT}</b>${T.noKgM}</div>`; $("#cTable").innerHTML = ""; return; }
+  const conc = x.c * AMT[x.u].f / x.v;          // unidad base por ml
+  const F = factor(cs.unit, kg);                 // base/h por unidad de dosis
+  renderTable(d, conc, kg);
+  if (!(val >= 0) || $("#cVal").value === "") { out.innerHTML = ""; return; }
+  let rate, dose;
+  if (cs.mode === "d2r") { dose = val; rate = dose * F / conc; } else { rate = val; dose = rate * conc / F; }
+  const baseH = rate * conc;
+  const kgTxt = u.kg ? fmt(kg) : "";
+  let h = `<div class="result">`;
+  if (cs.mode === "d2r") h += `<div class="big">${fmt(rate, rate < 1 ? 2 : 1)} <small>ml/h</small></div><div class="sub">${T.forDose(`${fmt(dose)} ${U(cs.unit)}`, kgTxt)}</div>`;
+  else h += `<div class="big">${fmt(dose)} <small>${U(cs.unit)}</small></div><div class="sub">${T.atRate(fmt(rate), kgTxt)}</div>`;
+  const fam = u.fam;
+  const EQ = { mass: u.kg ? ["mcg/min", "mg/h"] : ["mcg/min", "mg/h", "mg/24h"], UI: ["UI/min", "UI/h"], mEq: [] };
+  const eq = EQ[fam].filter(k => k !== cs.unit);
+  if (eq.length && baseH > 0) h += `<div class="sub">${T.equals} ${eq.map(k => `${fmt(baseH / factor(k, kg))} ${U(k)}`).join(" · ")}</div>`;
+  if (rate > 0) h += `<div class="sub">${T.lasts(x.v > 60, fmt(x.v), dur(Math.round(x.v / rate * 60)))}</div>`;
+  h += `</div>`;
+  if (d && cs.unit === d.dosis.u && dose > 0 && (dose < d.dosis.min * 0.999 || dose > d.dosis.max * 1.001))
+    h += `<div class="alert warn small"><b>${T.outRangeT}</b>${T.outRangeM(rangeTxt(d.dosis))}</div>`;
+  if (rate > 0 && rate < 1) h += `<div class="alert info small"><b>${T.lowRateT}</b>${T.lowRateM}</div>`;
+  if (rate > 100) h += `<div class="alert warn small"><b>${T.highRateT}</b>${T.highRateM}</div>`;
+  out.innerHTML = h;
+}
+function niceSteps(min, max) {
+  if (!(max > min)) return [min];
+  const n = 8, raw = [];
+  for (let i = 0; i < n; i++) raw.push(min + (max - min) * i / (n - 1));
+  return [...new Set(raw.map(v => +v.toPrecision(2)))];
+}
+function renderTable(d, conc, kg) {
+  if (!d || cs.unit !== d.dosis.u || d.dosis.min === d.dosis.max) { $("#cTable").innerHTML = ""; return; }
+  const F = factor(cs.unit, kg);
+  const rows = niceSteps(d.dosis.min, d.dosis.max).map(v => `<tr><td class="num">${fmt(v)} ${U(cs.unit)}</td><td class="num"><b>${fmt(v * F / conc, 1)}</b> ml/h</td></tr>`).join("");
+  $("#cTable").innerHTML = `<details class="acc"><summary>${esc(T.quickTable(d.n))}</summary><div class="in"><p class="small muted" style="margin-top:0">${T.withDil(UNITS[cs.unit].kg ? fmt(kg) : "")}</p><table class="tbl"><thead><tr><th>${T.dose}</th><th>${T.rate}</th></tr></thead><tbody>${rows}</tbody></table></div></details>`;
+}
+function initCalc() {
+  fillCalcDrugs();
+  $("#cDrug").addEventListener("change", e => setCalcDrug(e.target.value));
+  $("#cDil").addEventListener("change", e => {
+    cs.dil = e.target.value === "custom" ? "custom" : +e.target.value;
+    const d = BY[cs.id];
+    if (d && cs.dil !== "custom") { const x = d.dil[cs.dil]; $("#cAmt").value = x.c; $("#cAmtU").value = x.u; $("#cVol").value = x.v; }
+    fillUnits(); calc();
+  });
+  $("#cAmtU").addEventListener("change", () => { fillUnits(); calc(); });
+  $("#cUnit").addEventListener("change", e => { cs.unit = e.target.value; calc(); });
+  for (const s of ["#cAmt", "#cVol", "#cKg", "#cVal"]) $(s).addEventListener("input", calc);
+  const setMode = m => { cs.mode = m; $("#mD2R").setAttribute("aria-pressed", m === "d2r"); $("#mR2D").setAttribute("aria-pressed", m === "r2d"); $("#cVal").value = ""; calc(); $("#cVal").focus(); };
+  $("#mD2R").addEventListener("click", () => setMode("d2r"));
+  $("#mR2D").addEventListener("click", () => setMode("r2d"));
+  setCalcDrug("noradrenalina");
+  const inter = () => { const v = num($("#iVol").value), m = num($("#iMin").value); $("#iOut").innerHTML = v > 0 && m > 0 ? `<div class="big">${fmt(v / m * 60, 1)} <small>ml/h</small></div><div class="sub">${T.mlIn(fmt(v), fmt(m))}</div>` : `<div class="sub">${T.volTime}</div>`; };
+  const gotas = () => { const v = num($("#gVol").value), hh = num($("#gH").value), f = num($("#gF").value); $("#gOut").innerHTML = v > 0 && hh > 0 ? `<div class="big">${fmt(v * f / (hh * 60), 0)} <small>${T.drops(f)}/min</small></div><div class="sub">= ${fmt(v / hh, 1)} ml/h</div>` : `<div class="sub">${T.volTime}</div>`; };
+  const bolo = () => { const dd = num($("#bDose").value), k = num($("#bKg").value), c = num($("#bConc").value); const mg = dd * k; $("#bOut").innerHTML = mg > 0 ? `<div class="big">${fmt(mg)} <small>mg</small></div>` + (c > 0 ? `<div class="sub">${T.bolusMl(fmt(mg / c, 2), fmt(c))}</div>` : `<div class="sub">${T.addConc}</div>`) : `<div class="sub">${T.doseWeight}</div>`; };
+  for (const s of ["#iVol", "#iMin"]) $(s).addEventListener("input", inter);
+  for (const s of ["#gVol", "#gH", "#gF"]) $(s).addEventListener("input", gotas);
+  for (const s of ["#bDose", "#bKg", "#bConc"]) $(s).addEventListener("input", bolo);
+  inter(); gotas(); bolo();
+}
+
+/* ============================== Planificador de luces ============================== */
+const PLAN_ITEMS = FARMACOS.filter(d => d.tipo === "perf" || d.tipo === "sol" || d.id === "fenitoina");
+const sel = new Set();
+function renderPicker() {
+  const q = norm($("#pQ").value.trim());
+  const its = PLAN_ITEMS.filter(d => !q || norm([d.n, ...(d.alias || [])].join(" ")).includes(q)).sort(byName);
+  $("#pPick").innerHTML = its.map(d => `<label class="pick"><input type="checkbox" value="${d.id}" ${sel.has(d.id) ? "checked" : ""}><span>${esc(d.n)}</span>${d.luz === "vaso" ? `<span class="tag vaso">${T.vasoTag}</span>` : d.luz === "excl" ? `<span class="tag warn">${T.exclTag}</span>` : ""}</label>`).join("") || `<div class="empty small">${T.none}</div>`;
+}
+function planificar(ids, nC, nP) {
+  const lumens = (nC ? LUCES_CVC[nC] : []).map(l => ({ ...l, central: true, items: [] }));
+  for (let i = 0; i < nP; i++) lumens.push({ k: "per", n: T.peripheral(i + 1), central: false, items: [] });
+  const ds = ids.map(id => BY[id]);
+  const pack = list => {
+    const bins = [];
+    for (const d of list) {
+      const b = bins.find(b => b.every(o => compat(d.id, o.id) === "C"));
+      b ? b.push(d) : bins.push([d]);
+    }
+    return bins;
+  };
+  const groups = [];
+  const excl = ds.filter(d => d.luz === "excl" || EXCLUSIVOS.has(d.id));
+  for (const d of excl) groups.push({ role: d.id === "npt" ? "npt" : d.id === "sangre" ? "sangre" : "excl", items: [d] });
+  for (const b of pack(ds.filter(d => d.luz === "vaso" && !excl.includes(d)))) groups.push({ role: "vaso", items: b });
+  for (const b of pack(ds.filter(d => d.luz === "comp" && !excl.includes(d)))) groups.push({ role: "comp", items: b });
+  const PREF = {
+    npt:    ["medial", "cuarta", "quinta", "distal", "proximal", "unica"],
+    sangre: ["distal", "per", "cuarta", "quinta", "medial", "proximal", "unica"],
+    vaso:   ["medial", "cuarta", "quinta", "distal", "proximal", "unica", "per"],
+    excl:   ["cuarta", "quinta", "distal", "per", "medial", "proximal", "unica"],
+    comp:   ["distal", "cuarta", "quinta", "per", "medial", "proximal", "unica"],
+  };
+  const ORDER = { npt: 0, sangre: 1, vaso: 2, excl: 3, comp: 4 };
+  groups.sort((a, b) => ORDER[a.role] - ORDER[b.role]);
+  const sinLuz = [];
+  for (const g of groups) {
+    const needC = g.items.some(d => d.via === "central");
+    let placed = false;
+    for (const k of PREF[g.role]) {
+      const l = lumens.find(l => l.k === k && !l.items.length && (l.central || !needC));
+      if (l) { l.items = g.items; l.role = g.role; placed = true; break; }
+    }
+    if (!placed) sinLuz.push(g);
+  }
+  return { lumens, sinLuz, ds };
+}
+function renderPlan() {
+  const ids = [...sel];
+  $("#pSel").innerHTML = ids.map(id => `<button type="button" class="chip" data-unsel="${id}" aria-pressed="true">${esc(BY[id].n)} ✕</button>`).join("");
+  const nC = +$("#pLuces").value, nP = +$("#pPer").value;
+  if (!ids.length) { $("#pOut").innerHTML = `<p class="empty small">${T.markOne}</p>`; return; }
+  if (!nC && !nP) { $("#pOut").innerHTML = `<div class="alert bad"><b>${T.noAccessT}</b>${T.noAccessM}</div>`; return; }
+  const { lumens, sinLuz, ds } = planificar(ids, nC, nP);
+  const warn = [];
+  let h = `<div class="sec-t" style="margin-top:16px">${T.proposal}</div><div class="lumens">`;
+  for (const l of lumens) {
+    if (!l.items.length) {
+      h += `<div class="lumen free"><div class="lh"><b>${esc(l.n)}</b><span class="tag ok">${T.free}</span></div><div class="small muted">${l.central ? T.freeC : T.freeP}</div></div>`;
+      continue;
+    }
+    const isV = l.role === "vaso";
+    h += `<div class="lumen ${isV ? "isvaso" : ""}"><div class="lh"><b>${esc(l.n)}</b>${isV ? `<span class="tag vaso">${T.vasoactives}</span>` : l.role === "comp" ? "" : `<span class="tag warn">${T.exclusive}</span>`}</div><ul>${l.items.map(d => `<li><a href="#f/${d.id}">${esc(d.n)}</a></li>`).join("")}</ul><div class="small muted" style="margin-top:4px">${T.role[l.role]}</div></div>`;
+    if (!l.central) {
+      for (const d of l.items) {
+        if (d.luz === "vaso") warn.push(["warn", T.perVasoT(d.n), T.perVasoM]);
+        else if (d.via === "central-pref") warn.push(["warn", T.perVasoT(d.n), T.perPrefM]);
+      }
+    }
+  }
+  h += `</div>`;
+  if (sinLuz.length) warn.unshift(["bad", T.missing(sinLuz.length), T.missingM(sinLuz.map(g => g.items.map(d => d.n).join(" + ")).join("; "))]);
+  if (nC && !lumens.some(l => l.central && !l.items.length)) warn.push(["info", T.noFreeT, T.noFreeM]);
+  const pairs = [];
+  for (let i = 0; i < ds.length; i++) for (let j = i + 1; j < ds.length; j++) {
+    if (compat(ds[i].id, ds[j].id) === "I") pairs.push(`<li><span class="tag bad">${T.incompTag}</span> ${esc(ds[i].n)} + ${esc(ds[j].n)}</li>`);
+  }
+  let w = warn.map(([c, t, m]) => `<div class="alert ${c} small"><b>${esc(t)}</b>${esc(m)}</div>`).join("");
+  if (pairs.length) w += `<div class="alert bad small"><b>${T.neverT}</b><ul style="list-style:none;padding:0;margin:4px 0 0">${pairs.join("")}</ul></div>`;
+  w += `<p class="small muted">${T.planNote}</p>`;
+  $("#pOut").innerHTML = h + w;
+}
+function initPlan() {
+  renderPicker(); renderPlan();
+  $("#pQ").addEventListener("input", renderPicker);
+  $("#pPick").addEventListener("change", e => { if (e.target.type === "checkbox") { e.target.checked ? sel.add(e.target.value) : sel.delete(e.target.value); renderPlan(); } });
+  $("#pSel").addEventListener("click", e => { const b = e.target.closest("[data-unsel]"); if (b) { sel.delete(b.dataset.unsel); renderPicker(); renderPlan(); } });
+  $("#pLuces").addEventListener("change", renderPlan);
+  $("#pPer").addEventListener("change", renderPlan);
+}
+
+/* ============================== Compatibilidad ============================== */
+const X_ITEMS = FARMACOS.filter(d => d.tipo !== "abx" || d.id === "ceftriaxona").sort(byName);
+function initCompat() {
+  const opts = `<option value="">${T.choose}</option>` + X_ITEMS.map(d => `<option value="${d.id}">${esc(d.n)}</option>`).join("");
+  $("#xA").innerHTML = opts; $("#xB").innerHTML = opts;
+  $("#xA").addEventListener("change", renderCompat);
+  $("#xB").addEventListener("change", renderCompat);
+  renderCompat();
+}
+function renderCompat() {
+  const a = $("#xA").value, b = $("#xB").value;
+  if (a && b) {
+    const r = compat(a, b), t = T.compat[r];
+    $("#xOut").innerHTML = `<div class="cres ${r === "S" ? "V" : r}"><div class="ic">${t[0]}</div><div><h3>${t[1]}</h3><div class="small">${esc(BY[a].n)} + ${esc(BY[b].n)}</div><p class="small" style="margin-bottom:0">${t[2]}</p></div></div>`;
+  } else $("#xOut").innerHTML = `<p class="small muted" style="margin:12px 0 0">${T.chooseTwo}</p>`;
+  const x = a || b;
+  if (!x) { $("#xList").innerHTML = ""; return; }
+  const d = BY[x];
+  const others = X_ITEMS.filter(o => o.id !== x && o.id !== "sueros");
+  const C = others.filter(o => compat(x, o.id) === "C"), I = others.filter(o => compat(x, o.id) === "I");
+  $("#xList").innerHTML = `<div class="card"><div class="sec-t">${esc(T.summary(d.n))}</div>` +
+    (EXCLUSIVOS.has(x) ? `<p><b>${T.needsExcl}</b></p>` : "") +
+    (C.length ? `<p class="small muted" style="margin-bottom:4px">${T.compatWith}</p><div class="clist">${C.map(o => `<span class="tag ok">${esc(o.n)}</span>`).join("")}</div>` : `<p class="small">${T.noCompat}</p>`) +
+    (I.length ? `<p class="small muted" style="margin:10px 0 4px">${T.incompatWith}</p><div class="clist">${I.map(o => `<span class="tag bad">${esc(o.n)}</span>`).join("")}</div>` : "") +
+    (d.incomp ? `<p class="small" style="margin-top:10px">${esc(d.incomp)}</p>` : "") + `</div>`;
+}
+
+/* ============================== Contenido estático (de datos*.js) ============================== */
 function initStatic() {
   $("#reglas").innerHTML = REGLAS.map(([t, m], i) => `<div class="rule"><div class="n">${i + 1}</div><div><b>${esc(t)}</b><div class="small">${esc(m)}</div></div></div>`).join("");
   $("#accesos").innerHTML = ACCESOS.map(([t, m]) => `<div class="rule"><div><b>${esc(t)}</b><div class="small">${esc(m)}</div></div></div>`).join("");
   $("#guia").innerHTML = GUIA.map(([t, m]) => `<details class="acc"><summary>${esc(t)}</summary><div class="in">${m}</div></details>`).join("");
 }
 
-/* ================================ Navegación ================================ */
-const VIEWS = ["farmacos", "ficha", "calc", "vias", "tec", "compat", "guia"];
+/* ============================== Técnicas ============================== */
 function initTec() {
   const vent = () => {
     const t = num($("#vTalla").value), m = $("#vSex").value === "m";
-    if (!(t > 100 && t < 250)) { $("#vOut").innerHTML = `<div class="sub">Introduce la talla en cm</div>`; return; }
+    if (!(t > 100 && t < 250)) { $("#vOut").innerHTML = `<div class="sub">${T.height}</div>`; return; }
     const pbw = (m ? 45.5 : 50) + 0.91 * (t - 152.4);
-    $("#vOut").innerHTML = `<div class="sub">Peso predicho</div><div class="big">${fmt(pbw, 1)} <small>kg</small></div>
-      <div class="sub">Volumen corriente: <b>4 ml/kg = ${fmt(pbw * 4, 0)} ml</b> · <b>6 ml/kg = ${fmt(pbw * 6, 0)} ml</b> · <b>8 ml/kg = ${fmt(pbw * 8, 0)} ml</b></div>`;
+    $("#vOut").innerHTML = `<div class="sub">${T.pbw}</div><div class="big">${fmt(pbw, 1)} <small>kg</small></div>
+      <div class="sub">${T.vt} <b>4 ml/kg = ${fmt(pbw * 4, 0)} ml</b> · <b>6 ml/kg = ${fmt(pbw * 6, 0)} ml</b> · <b>8 ml/kg = ${fmt(pbw * 8, 0)} ml</b></div>`;
   };
   const crrt = () => {
     const kg = num($("#rKg").value), qb = num($("#rQb").value), pre = num($("#rPre").value) || 0, post = num($("#rPost").value) || 0,
@@ -2370,25 +2485,24 @@ function initTec() {
     let h = "";
     if (kg > 0 && efl > 0) {
       const d = efl / kg;
-      h += `<div class="sub">Dosis de efluente prescrita</div><div class="big">${fmt(d, 1)} <small>ml/kg/h</small></div><div class="sub">${fmt(efl, 0)} ml/h de efluente</div>`;
-      if (d < 20) h += `<div class="alert warn small"><b>Por debajo de 20 ml/kg/h</b>La dosis entregada será aún menor por las paradas. Coméntalo con el médico.</div>`;
-    } else h += `<div class="sub">Introduce el peso y los flujos</div>`;
+      h += `<div class="sub">${T.effl}</div><div class="big">${fmt(d, 1)} <small>ml/kg/h</small></div><div class="sub">${T.efflH(fmt(efl, 0))}</div>`;
+      if (d < 20) h += `<div class="alert warn small"><b>${T.lowDoseT}</b>${T.lowDoseM}</div>`;
+    } else h += `<div class="sub">${T.flows}</div>`;
     if (qb > 0 && hto >= 0 && hto < 100 && (post + net) > 0) {
-      const qp = qb * 60 * (1 - hto / 100);
-      const ff = (post + net) / (qp + pre) * 100;
-      h += `<div class="sub" style="margin-top:8px">Fracción de filtración: <b>${fmt(ff, 1)} %</b></div>`;
-      if (ff > 25) h += `<div class="alert warn small"><b>FF por encima del 25 %</b>Más riesgo de coagulación del filtro: valora con el médico subir el flujo de sangre o pasar reposición a prefiltro.</div>`;
+      const ff = (post + net) / (qb * 60 * (1 - hto / 100) + pre) * 100;
+      h += `<div class="sub" style="margin-top:8px">${T.ff} <b>${fmt(ff, 1)} %</b></div>`;
+      if (ff > 25) h += `<div class="alert warn small"><b>${T.ffHighT}</b>${T.ffHighM}</div>`;
     }
     $("#rOut").innerHTML = h;
   };
   const ppc = () => {
     const pam = num($("#pPam").value), pic = num($("#pPic").value);
-    if (!(pam > 0) || !(pic >= 0) || $("#pPic").value === "") { $("#pccOut").innerHTML = `<div class="sub">Introduce PAM y PIC</div>`; return; }
+    if (!(pam > 0) || !(pic >= 0) || $("#pPic").value === "") { $("#pccOut").innerHTML = `<div class="sub">${T.mapIcp}</div>`; return; }
     const v = pam - pic;
-    let h = `<div class="sub">PPC</div><div class="big">${fmt(v, 0)} <small>mmHg</small></div>`;
-    if (pic > 22) h += `<div class="alert bad small"><b>PIC &gt; 22 mmHg</b>Avisa al médico.</div>`;
-    if (v < 60) h += `<div class="alert bad small"><b>PPC por debajo de 60 mmHg</b>Avisa al médico.</div>`;
-    else if (v > 90) h += `<div class="alert warn small"><b>PPC por encima de 90 mmHg</b>SIBICC no recomienda subirla de forma rutinaria por encima de 90.</div>`;
+    let h = `<div class="sub">${T.cpp}</div><div class="big">${fmt(v, 0)} <small>mmHg</small></div>`;
+    if (pic > 22) h += `<div class="alert bad small"><b>${esc(T.icpHighT)}</b>${T.call}</div>`;
+    if (v < 60) h += `<div class="alert bad small"><b>${T.cppLowT}</b>${T.call}</div>`;
+    else if (v > 90) h += `<div class="alert warn small"><b>${T.cppHighT}</b>${T.cppHighM}</div>`;
     $("#pccOut").innerHTML = h;
   };
   for (const s of ["#vSex", "#vTalla"]) $(s).addEventListener("input", vent);
@@ -2396,11 +2510,14 @@ function initTec() {
   for (const s of ["#pPam", "#pPic"]) $(s).addEventListener("input", ppc);
   vent(); crrt(); ppc();
 }
+
+/* ================================ Navegación ================================ */
+const VIEWS = ["farmacos", "ficha", "calc", "vias", "tec", "compat", "guia"];
 function go(v) { location.hash = v; }
 function route() {
   const h = decodeURIComponent(location.hash.slice(1)) || "farmacos";
   const [v, arg] = h.split("/");
-  let view = VIEWS.includes(v) ? v : v === "f" ? "ficha" : "farmacos";
+  const view = VIEWS.includes(v) ? v : v === "f" ? "ficha" : "farmacos";
   if (view === "ficha") renderFicha(arg);
   if (view === "calc" && arg && BY[arg]) setCalcDrug(arg);
   for (const k of VIEWS) $("#v-" + k).hidden = k !== view;
@@ -2408,6 +2525,13 @@ function route() {
   document.querySelectorAll("nav.tabs button").forEach(b => b.setAttribute("aria-current", b.dataset.go === tab ? "page" : "false"));
   window.scrollTo(0, 0);
 }
+/* Cambio de idioma: conserva la pantalla actual y recuerda la elección. */
+const langLink = $("#btnLang");
+if (langLink) langLink.addEventListener("click", e => {
+  e.preventDefault();
+  store.set("uci-lang", langLink.dataset.lang);
+  location.href = langLink.getAttribute("href") + location.hash;
+});
 document.querySelector("nav.tabs").addEventListener("click", e => { const b = e.target.closest("[data-go]"); if (b) go(b.dataset.go); });
 $("#gchips").addEventListener("click", e => { const b = e.target.closest("[data-g]"); if (b) { grupoSel = b.dataset.g; renderChips(); renderList(); } });
 $("#dlist").addEventListener("click", e => { const b = e.target.closest("[data-id]"); if (b) location.hash = "f/" + b.dataset.id; });
@@ -2419,6 +2543,7 @@ window.addEventListener("hashchange", route);
 
 renderChips(); renderList(); initCalc(); initPlan(); initCompat(); initStatic(); initTec(); route();
 if (!store.get("uci-aviso-v2")) $("#dlgAviso").showModal();
+
 </script>
 <script>
 if ("serviceWorker" in navigator && location.protocol !== "file:") {

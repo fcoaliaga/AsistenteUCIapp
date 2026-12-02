@@ -1,6 +1,6 @@
 /* Service worker de Asistente UCI: permite usarla sin conexión. Generado por build-web.js */
-const CACHE = "asistenteuci-0502a12e6fd0";
-const FILES = ["./","index.html","manifest.webmanifest","icon-192.png","icon-512.png","apple-touch-icon.png"];
+const CACHE = "asistenteuci-7b91de009abf";
+const FILES = ["./","index.html","en.html","manifest.webmanifest","icon-192.png","icon-512.png","apple-touch-icon.png"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
@@ -16,15 +16,16 @@ self.addEventListener("fetch", e => {
   const req = e.request;
   if (req.method !== "GET" || new URL(req.url).origin !== location.origin) return;
   if (req.mode === "navigate") {
+    const page = /en.html$/.test(new URL(req.url).pathname) ? "en.html" : "index.html";
     e.respondWith((async () => {
       try {
         const net = await Promise.race([
           fetch(req),
           new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), 4000)),
         ]);
-        if (net.ok) { const c = await caches.open(CACHE); c.put("index.html", net.clone()); }
+        if (net.ok) { const c = await caches.open(CACHE); c.put(page, net.clone()); }
         return net;
-      } catch { return (await caches.match("index.html")) || Response.error(); }
+      } catch { return (await caches.match(page)) || Response.error(); }
     })());
     return;
   }
