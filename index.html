@@ -144,7 +144,8 @@ section.view{animation:fade .15s ease}
 .f .hint{font-weight:500;margin-top:3px;font-size:.78rem}
 .seg{display:flex;background:var(--surface2);border:1.5px solid var(--line);border-radius:12px;padding:3px;gap:3px}
 .seg button{flex:1;border:0;background:none;border-radius:9px;padding:9px 6px;font-weight:700;font-size:.9rem;color:var(--muted);min-height:42px}
-.seg button[aria-pressed="true"]{background:var(--surface);color:var(--accent);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.seg a{flex:1;display:flex;align-items:center;justify-content:center;border-radius:9px;padding:9px 6px;font-weight:700;font-size:.9rem;color:var(--muted);min-height:42px;text-decoration:none}
+.seg a[aria-pressed="true"],.seg button[aria-pressed="true"]{background:var(--surface);color:var(--accent);box-shadow:0 1px 3px rgba(0,0,0,.12)}
 .result{background:var(--accent-soft);border-radius:var(--radius);padding:16px;margin-top:14px;text-align:center}
 .result .big{font-size:2.4rem;font-weight:800;color:var(--accent);line-height:1.1;font-variant-numeric:tabular-nums}
 .result .big small{font-size:1.1rem;font-weight:700}
@@ -202,6 +203,28 @@ dialog .dc{padding:22px}
 dialog h2{display:flex;align-items:center;gap:8px}
 footer.foot{text-align:center;color:var(--muted);font-size:.78rem;padding:24px 0 8px}
 @media print{nav.tabs,header.top .hbtn,.back,.noprint{display:none!important}body{background:#fff;padding:0}.card,details.acc{break-inside:avoid}}
+.tbl select{font:inherit;font-size:.85rem;padding:2px 4px;border:1px solid var(--line);border-radius:6px;background:var(--surface2);color:var(--ink);margin-left:4px}
+/* Favoritos */
+.hfav{display:flex;align-items:center;gap:6px}
+.favbtn{background:none;border:0;padding:2px 6px;font-size:1.5rem;line-height:1;color:var(--warn);min-width:44px;min-height:44px;flex:none}
+.favbtn[aria-pressed="false"]{color:var(--muted)}
+.favbar{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:10px 12px;margin-bottom:12px}
+.favbar.empty{display:flex;flex-direction:column;gap:2px;border-style:dashed}
+.favhead{display:flex;justify-content:space-between;align-items:center}
+.favedit{background:none;border:0;color:var(--accent);font-weight:700;font-size:.85rem;min-height:36px;padding:4px 6px}
+.favchips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.favchip{text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+.favchip.kind-c::before{content:"ml/h";font-size:.68rem;font-weight:800;color:var(--accent);border:1px solid var(--accent);border-radius:6px;padding:0 4px}
+.favchip.kind-v::before{content:"›";font-weight:900;color:var(--accent)}
+.favchip.editing{border-color:var(--bad);color:var(--bad)}
+.favmark{color:var(--warn)}
+.favrow{text-decoration:none;color:inherit}
+.favrow.kind-c .dn::before{content:"ml/h";font-size:.68rem;font-weight:800;color:var(--accent);border:1px solid var(--accent);border-radius:6px;padding:0 4px;margin-right:6px;vertical-align:2px}
+.favrow.editing{border-color:var(--bad)}
+.favdel{color:var(--bad);font-weight:800;font-size:1.1rem;padding:0 6px}
+nav.tabs button{overflow:hidden}
+nav.tabs button{white-space:nowrap;text-overflow:ellipsis}
+@media (max-width:420px){nav.tabs button{font-size:.62rem;letter-spacing:-.02em;padding-left:0;padding-right:0}}
 </style>
 <script>try{if(localStorage.getItem("uci-lang")==="en")location.replace("en.html"+location.hash)}catch(e){}</script>
 <link rel="manifest" href="manifest.webmanifest">
@@ -247,6 +270,7 @@ footer.foot{text-align:center;color:var(--muted);font-size:.78rem;padding:24px 0
 
 <!-- ======================= CALCULADORA ======================= -->
 <section class="view" id="v-calc" hidden>
+  <div class="seg" style="margin-bottom:14px"><a href="#calc" role="button" aria-pressed="true">Perfusiones</a><a href="#nutri" role="button" aria-pressed="false">Nutrición</a></div>
   <h2>Calculadora de perfusiones</h2>
   <p class="lead">Pasa de dosis a ml/h y al revés. Comprueba siempre la dilución real de la jeringa o bolsa.</p>
   <div class="card">
@@ -324,6 +348,9 @@ footer.foot{text-align:center;color:var(--muted);font-size:.78rem;padding:24px 0
     </div>
   </details>
 </section>
+
+<!-- ======================= NUTRICIÓN (la rellena nutri.js) ======================= -->
+<section class="view" id="v-nutri" hidden></section>
 
 <!-- ======================= VÍAS ======================= -->
 <section class="view" id="v-vias" hidden>
@@ -426,6 +453,7 @@ footer.foot{text-align:center;color:var(--muted);font-size:.78rem;padding:24px 0
 
 <!-- ======================= TÉCNICAS ======================= -->
 <section class="view" id="v-tec" hidden>
+  <a class="card" href="#nutri" style="display:block;text-decoration:none;color:inherit;border-color:var(--accent)"><div class="sec-t">Nutrición parenteral</div><div class="small">Requerimientos (ESPEN, SEMICYUC), reparto de glucosa, lípidos y proteínas, nitrógeno, inicio progresivo con riesgo de realimentación y retirada.</div><div class="btn sec" style="margin-top:10px">Abrir calculadora →</div></a>
   <h2>Técnicas</h2>
   <p class="lead">Ventilación mecánica, terapias continuas de reemplazo renal, presión intracraneal y cuidado de catéteres. Cada apartado indica su fuente oficial.</p>
 
@@ -2008,6 +2036,8 @@ const I18N = {
     missingM: l => `Sin hueco para: ${l}. Opciones: canalizar otra vía periférica (si el fármaco lo permite), catéter con más luces, o consultar con el médico y Farmacia si alguna perfusión puede pasar a intermitente o compartir luz.`,
     noFreeT: "No queda luz central libre", noFreeM: "Para extracciones y bolos tendrás que usar una luz sin vasoactivos ni NPT, lavando antes y después, o una vía periférica.",
     incompTag: "Incompatibles", neverT: "Nunca en la misma luz", planNote: "Propuesta orientativa: solo junta fármacos con compatibilidad comprobada. Lo que no tiene datos se separa. Ajusta al protocolo de tu unidad.",
+    favT: "Favoritos", favHint: "Pulsa ☆ en un fármaco, en la calculadora o en cualquier pantalla para tenerlo aquí a mano.", favAdd: "Añadir a favoritos", favDel: "Quitar de favoritos", favCalc: n => `Calcular ${n}`, favEdit: "Editar", favDone: "Hecho", favNav: "Favoritos", favGroups: { f: "Fármacos", c: "Calculadoras", v: "Pantallas" }, favEmptyT: "Aún no tienes favoritos", favOpen: "Abrir",
+    viewN: { calc: "Calculadora de perfusiones", nutri: "Nutrición parenteral", vias: "Vías y luces", tec: "Técnicas", compat: "Compatibilidad en Y", guia: "Guía rápida" },
     choose: "Elige…", chooseTwo: "Elige dos fármacos.", summary: n => `${n}: resumen`, needsExcl: "Necesita luz exclusiva.", noCompat: "Sin compatibilidades comprobadas en esta base.",
     compat: {
       C: ["✓", "Compatible en Y", "Hay datos consistentes de compatibilidad en Y a concentraciones habituales. Vigila igualmente turbidez o precipitado."],
@@ -2054,6 +2084,8 @@ const I18N = {
     missingM: l => `No room for: ${l}. Options: another peripheral line (if the drug allows it), a catheter with more lumens, or ask the doctor and pharmacy whether an infusion can become intermittent or share a lumen.`,
     noFreeT: "No free central lumen left", noFreeM: "For sampling and boluses you will need a lumen without vasoactives or PN, flushing before and after, or a peripheral line.",
     incompTag: "Incompatible", neverT: "Never in the same lumen", planNote: "Guidance only: it only combines drugs with documented compatibility. Drugs without data are kept apart. Adapt to your unit's protocol.",
+    favT: "Favourites", favHint: "Tap ☆ on a drug, in the calculator or on any screen to keep it here at hand.", favAdd: "Add to favourites", favDel: "Remove from favourites", favCalc: n => `Calculate ${n}`, favEdit: "Edit", favDone: "Done", favNav: "Favourites", favGroups: { f: "Drugs", c: "Calculators", v: "Screens" }, favEmptyT: "No favourites yet", favOpen: "Open",
+    viewN: { calc: "Infusion calculator", nutri: "Parenteral nutrition", vias: "Lines and lumens", tec: "Techniques", compat: "Y-site compatibility", guia: "Quick guide" },
     choose: "Choose…", chooseTwo: "Choose two drugs.", summary: n => `${n}: summary`, needsExcl: "Needs a dedicated lumen.", noCompat: "No documented compatibilities in this database.",
     compat: {
       C: ["✓", "Y-site compatible", "Consistent data support Y-site compatibility at usual concentrations. Still watch for haze or precipitate."],
@@ -2171,7 +2203,7 @@ function renderList() {
     if (!its.length) continue;
     html += `<div class="ghead">${esc(gn)}</div><div class="dlist">` + its.map(d => `
       <button type="button" class="ditem" data-id="${d.id}">
-        <div class="dmain"><div class="dn">${esc(d.n)}</div><div class="ds">${esc(subline(d))}</div>${tagsHTML(d)}</div>
+        <div class="dmain"><div class="dn">${isFav("f:" + d.id) ? '<span class="favmark" aria-hidden="true">★</span> ' : ""}${esc(d.n)}</div><div class="ds">${esc(subline(d))}</div>${tagsHTML(d)}</div>
         <svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 6 6 6-6 6"/></svg>
       </button>`).join("") + `</div>`;
   }
@@ -2186,7 +2218,7 @@ function renderFicha(id) {
   if (!d) { go("farmacos"); return; }
   const calc = d.tipo === "perf" && d.dil;
   let h = `<button type="button" class="back" data-back>‹ ${T.drugs}</button>
-    <div class="fhead"><div><h2>${esc(d.n)}</h2><div class="muted small">${esc(GRUPOS[d.g])}${(d.aliasVer || d.alias || []).length ? " · " + esc((d.aliasVer || d.alias).join(", ")) : ""}</div>${tagsHTML(d, true)}</div>
+    <div class="fhead"><div><h2 class="hfav">${esc(d.n)}${favBtn("f:" + d.id)}</h2><div class="muted small">${esc(GRUPOS[d.g])}${(d.aliasVer || d.alias || []).length ? " · " + esc((d.aliasVer || d.alias).join(", ")) : ""}</div>${tagsHTML(d, true)}</div>
     ${calc ? `<a class="btn" href="#calc/${d.id}">${T.calcBtn}</a>` : ""}</div>`;
   if (d.riesgo) h += `<div class="alert bad small"><b>${T.highRiskT}</b>${T.highRiskM}</div>`;
   if (d.tipo === "abx") h += `<div class="alert info small"><b>${T.abxT}</b>${T.abxM}</div>`;
@@ -2259,6 +2291,7 @@ function setCalcDrug(id) {
   $("#cVal").value = "";
   fillUnits();
   calc();
+  if (typeof updateCalcFav === "function" && $("#calcFav")) updateCalcFav();
 }
 function curDil() {
   const d = BY[cs.id];
@@ -2511,17 +2544,99 @@ function initTec() {
   vent(); crrt(); ppc();
 }
 
+/* ================================ Favoritos ================================
+   Se guardan solo en este dispositivo (localStorage). Claves:
+   f:<id> ficha de fármaco · c:<id> calculadora con ese fármaco · v:<pantalla> pantalla */
+const FAV_KEY = "uci-favs";
+let FAVS = (() => { try { const v = JSON.parse(store.get(FAV_KEY) || "[]"); return Array.isArray(v) ? v : []; } catch { return []; } })();
+let favEditing = false;
+const isFav = k => FAVS.includes(k);
+function favLabel(k) {
+  const [t, id] = k.split(":");
+  if (t === "f") return BY[id] ? BY[id].n : null;
+  if (t === "c") return BY[id] ? T.favCalc(BY[id].n) : null;
+  if (t === "v") return T.viewN[id] || null;
+  return null;
+}
+const favHref = k => { const [t, id] = k.split(":"); return t === "f" ? "#f/" + id : t === "c" ? "#calc/" + id : "#" + id; };
+function favBtn(k) {
+  const on = isFav(k);
+  return `<button type="button" class="favbtn" data-fav="${k}" aria-pressed="${on}" title="${on ? T.favDel : T.favAdd}" aria-label="${on ? T.favDel : T.favAdd}">${on ? "★" : "☆"}</button>`;
+}
+function toggleFav(k) {
+  FAVS = isFav(k) ? FAVS.filter(x => x !== k) : [...FAVS, k];
+  store.set(FAV_KEY, JSON.stringify(FAVS));
+  refreshFavs();
+}
+function renderFavBar() {
+  const bar = $("#favbar"); if (!bar) return;
+  const list = FAVS.filter(favLabel);
+  if (!list.length) { bar.innerHTML = `<div class="favbar empty"><span class="sec-t" style="margin:0">☆ ${T.favT}</span><span class="small muted">${T.favHint}</span></div>`; return; }
+  if (!list.length) favEditing = false;
+  bar.innerHTML = `<div class="favbar"><div class="favhead"><span class="sec-t" style="margin:0">★ ${T.favT}</span><button type="button" class="favedit" data-favedit>${favEditing ? T.favDone : T.favEdit}</button></div><div class="favchips">` +
+    list.map(k => favEditing
+      ? `<button type="button" class="chip favchip editing" data-fav="${k}" aria-label="${T.favDel}: ${esc(favLabel(k))}">${esc(favLabel(k))} ✕</button>`
+      : `<a class="chip favchip kind-${k[0]}" href="${favHref(k)}">${esc(favLabel(k))}</a>`).join("") + `</div></div>`;
+}
+function renderFavView() {
+  const box = $("#v-favs"); if (!box) return;
+  const list = FAVS.filter(favLabel);
+  let h = `<div class="fhead"><h2>★ ${T.favNav}</h2>${list.length ? `<button type="button" class="favedit" data-favedit>${favEditing ? T.favDone : T.favEdit}</button>` : ""}</div>`;
+  if (!list.length) h += `<div class="empty"><b>${T.favEmptyT}</b><br><span class="small">${T.favHint}</span></div>`;
+  for (const g of ["f", "c", "v"]) {
+    const its = list.filter(k => k[0] === g);
+    if (!its.length) continue;
+    h += `<div class="ghead">${T.favGroups[g]}</div><div class="dlist">` + its.map(k => {
+      const d = g !== "v" ? BY[k.slice(2)] : null;
+      const sub = g === "f" ? subline(d) : g === "c" ? (d.dil ? (() => { const s = d.dil.find(x => x.std) || d.dil[0]; return `${fmt(s.c)} ${U(s.u)} ${T.in} ${fmt(s.v)} ml · ${rangeTxt(d.dosis)}`; })() : "") : "";
+      return favEditing
+        ? `<button type="button" class="ditem favrow editing" data-fav="${k}"><div class="dmain"><div class="dn">${esc(favLabel(k))}</div>${sub ? `<div class="ds">${esc(sub)}</div>` : ""}</div><span class="favdel" aria-label="${T.favDel}">✕</span></button>`
+        : `<a class="ditem favrow kind-${g}" href="${favHref(k)}"><div class="dmain"><div class="dn">${esc(favLabel(k))}</div>${sub ? `<div class="ds">${esc(sub)}</div>` : ""}</div><svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 6 6 6-6 6"/></svg></a>`;
+    }).join("") + `</div>`;
+  }
+  box.innerHTML = h;
+}
+function refreshFavs() {
+  renderFavView();
+  renderFavBar();
+  document.querySelectorAll("[data-fav].favbtn").forEach(b => { const on = isFav(b.dataset.fav); b.setAttribute("aria-pressed", on); b.textContent = on ? "★" : "☆"; b.title = b.ariaLabel = on ? T.favDel : T.favAdd; });
+  updateCalcFav();
+  if (!$("#v-farmacos").hidden) renderList();
+}
+function updateCalcFav() {
+  const slot = $("#calcFav"); if (!slot) return;
+  slot.innerHTML = BY[cs.id] ? favBtn("c:" + cs.id) : "";
+}
+function initFavs() {
+  // Barra de favoritos encima del buscador y estrellas en los títulos de cada pantalla
+  $("#v-farmacos").insertAdjacentHTML("afterbegin", '<div id="favbar"></div>');
+  $("#v-ficha").insertAdjacentHTML("afterend", '<section class="view" id="v-favs" hidden></section>');
+  const nb = document.querySelector('nav.tabs button[data-go="farmacos"]');
+  if (nb) nb.insertAdjacentHTML("afterend", `<button type="button" data-go="favs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>${T.favNav}</button>`);
+  for (const v of ["vias", "tec", "compat", "guia"]) {
+    const h2 = $("#v-" + v + " h2"); if (h2) { h2.classList.add("hfav"); h2.insertAdjacentHTML("beforeend", favBtn("v:" + v)); }
+  }
+  const ch2 = $("#v-calc h2"); if (ch2) { ch2.classList.add("hfav"); ch2.insertAdjacentHTML("beforeend", '<span id="calcFav"></span>'); }
+  document.addEventListener("click", e => {
+    const ed = e.target.closest("[data-favedit]"); if (ed) { favEditing = !favEditing; renderFavBar(); renderFavView(); return; }
+    const b = e.target.closest("[data-fav]"); if (b) { e.preventDefault(); e.stopPropagation(); toggleFav(b.dataset.fav); }
+  });
+  renderFavBar(); renderFavView(); updateCalcFav();
+}
+
 /* ================================ Navegación ================================ */
-const VIEWS = ["farmacos", "ficha", "calc", "vias", "tec", "compat", "guia"];
+const VIEWS = ["farmacos", "ficha", "favs", "calc", "nutri", "vias", "tec", "compat", "guia"];
 function go(v) { location.hash = v; }
 function route() {
   const h = decodeURIComponent(location.hash.slice(1)) || "farmacos";
   const [v, arg] = h.split("/");
   const view = VIEWS.includes(v) ? v : v === "f" ? "ficha" : "farmacos";
   if (view === "ficha") renderFicha(arg);
+  if (view === "farmacos") { renderFavBar(); renderList(); }
+  if (view === "favs") { favEditing = false; renderFavView(); renderFavBar(); }
   if (view === "calc" && arg && BY[arg]) setCalcDrug(arg);
-  for (const k of VIEWS) $("#v-" + k).hidden = k !== view;
-  const tab = view === "ficha" ? "farmacos" : view;
+  for (const k of VIEWS) { const el = $("#v-" + k); if (el) el.hidden = k !== view; }
+  const tab = view === "ficha" ? "farmacos" : view === "nutri" ? "calc" : view;
   document.querySelectorAll("nav.tabs button").forEach(b => b.setAttribute("aria-current", b.dataset.go === tab ? "page" : "false"));
   window.scrollTo(0, 0);
 }
@@ -2541,8 +2656,334 @@ $("#btnAviso").addEventListener("click", () => $("#dlgAviso").showModal());
 $("#dlgAviso").addEventListener("close", () => store.set("uci-aviso-v2", "1"));
 window.addEventListener("hashchange", route);
 
-renderChips(); renderList(); initCalc(); initPlan(); initCompat(); initStatic(); initTec(); route();
+renderChips(); renderList(); initCalc(); initPlan(); initCompat(); initStatic(); initTec(); initFavs(); route();
 if (!store.get("uci-aviso-v2")) $("#dlgAviso").showModal();
+
+</script>
+<script>
+/* =====================================================================
+   Asistente UCI · Calculadora de nutrición parenteral (es / en)
+   ---------------------------------------------------------------------
+   Fuentes de cada cifra (consultadas el 03/12/2026):
+   [ESPEN]  Singer P, et al. ESPEN practical and partially revised guideline:
+            Clinical nutrition in the ICU. Clin Nutr 2023;42:1671-89.
+            · 20–25 kcal/kg si no hay calorimetría; REE = VCO2 × 8,19
+            · ≤ 70 % del gasto en la fase aguda precoz; tras el día 3, 80–100 % del medido
+            · con ecuaciones predictivas, < 70 % la primera semana
+            · proteínas 1,3 g/kg/día, de forma progresiva
+            · glucosa ≤ 5 mg/kg/min; lípidos IV ≤ 1,5 g/kg/día (incluido propofol, 1,1 kcal/ml)
+            · obesidad: peso ajustado = peso ideal + 20–25 % del exceso; peso ideal 0,9 × talla − 100 (H) / − 106 (M)
+            · hipofosfatemia de realimentación (< 0,65 mmol/L o caída > 0,16): restringir energía 48 h
+   [SEMICYUC] Grupo de Metabolismo y Nutrición. Med Intensiva 2020;44 Supl 1
+            · fase aguda 70 % de la calorimetría o 20–25 kcal/kg; estable 25–30 kcal/kg (peso habitual)
+            · proteínas 1,2–1,5 g/kg (precoz), 1,5–2 g/kg (estable); TCRR 2–2,5 g/kg
+            · glucosa ≤ 3,5 g/kg/día; lípidos 0,7–1,3 g/kg/día o 25–40 % de las calorías; reducir si TG > 400 mg/dl
+            · peso ajustado si IMC ≥ 30; obeso: 50–70 % del gasto y 2–2,5 g/kg de peso ideal
+            · Penn State (Mifflin) en ventilación mecánica; inicio al 50–60 % y objetivo el día 3–4
+            · NP complementaria si no se alcanza el objetivo el día 4; paso a oral al cubrir ≥ 75 %
+   [NICE]   CG32 Nutrition support for adults: inicio ≤ 50 % en el paciente grave;
+            alto riesgo de realimentación: ≤ 10 kcal/kg/día (5 en casos extremos), objetivo en 4–7 días,
+            tiamina 200–300 mg/día antes de empezar y los primeros 10 días.
+   Constantes: aminoácidos y glucosa 4 kcal/g; emulsiones lipídicas al 20 % = 2 kcal/ml (10 kcal/g);
+   1 g de nitrógeno = 6,25 g de proteína; urea × 0,467 = nitrógeno ureico.
+   ===================================================================== */
+"use strict";
+(() => {
+const NT = {
+  es: {
+    tabInf: "Perfusiones", tabNut: "Nutrición",
+    title: "Nutrición parenteral", lead: "Calcula requerimientos, reparto de macronutrientes, inicio progresivo y retirada. Orientativo: la prescripción y la composición final de la bolsa son del médico y de Farmacia.",
+    patient: "Paciente", sex: "Sexo", male: "Hombre", female: "Mujer", age: "Edad (años)", height: "Talla (cm)", weight: "Peso habitual (kg)",
+    weightHint: "SEMICYUC: usa el peso previo al ingreso; el actual se altera con la reanimación.",
+    bmi: "IMC", ibw: "Peso ideal", abw: "Peso ajustado", refW: "Peso de referencia",
+    refAuto: "Automático", refHab: "Peso habitual", refIdeal: "Peso ideal", refAdj: "Peso ajustado",
+    obeseNote: "IMC ≥ 30: se usa el peso ajustado (ESPEN: peso ideal + 25 % del exceso). SEMICYUC propone en el obeso 50–70 % del gasto y 2–2,5 g/kg de proteína sobre el peso ideal.",
+    energy: "Gasto energético", method: "Método", mKcal: "kcal/kg (sin calorimetría)", mCI: "Calorimetría indirecta", mVco2: "VCO₂ del respirador", mPenn: "Penn State (ventilación mecánica)",
+    kcalkg: "kcal/kg/día", measured: "Gasto medido (kcal/día)", vco2: "VCO₂ (ml/min)", tmax: "Temperatura máxima 24 h (°C)", ve: "Volumen minuto (L/min)",
+    pennNeeds: "Necesita edad, sexo, talla y peso.", pennUsed: v => `Ecuación Penn State ${v}`,
+    phase: "Fase", ph1: "Aguda precoz (días 1–3)", ph2: "Aguda tardía (días 4–7)", ph3: "Estable / recuperación",
+    pct: "% del gasto a cubrir", pctHint: "Por defecto según ESPEN: ≤ 70 % los días 1–3 (y toda la 1.ª semana si el gasto es estimado); 80–100 % del medido a partir del día 4.",
+    macro: "Proteínas y lípidos", prot: "Proteínas (g/kg/día)", protHint: "ESPEN 1,3 g/kg progresivo · SEMICYUC 1,2–1,5 (precoz), 1,5–2 (estable), 2–2,5 en TCRR.",
+    lip: "Lípidos (g/kg/día)", lipHint: "ESPEN hasta 1 (tolerancia 1,5, incluido el propofol) · SEMICYUC 0,7–1,3. Reducir si triglicéridos > 400 mg/dl.",
+    nonNut: "Calorías no nutricionales", propofol: "Propofol (ml/h)", dex: "Suero glucosado 5 % (ml/día)", other: "Otras (kcal/día, p. ej. citrato)",
+    nonNutHint: "ESPEN: el propofol (1,1 kcal/ml) y el citrato de las TCRR cuentan como aporte calórico.",
+    result: "Resultado (24 h)", ee: "Gasto estimado", target: "Objetivo calórico total", fromNP: "Aportado por la NP", nonNutK: "Calorías no nutricionales",
+    protein: "Proteínas", nitrogen: "Nitrógeno", glucose: "Glucosa", lipids: "Lípidos de la NP", ratio: "kcal no proteicas / g N",
+    perKg: "kcal/kg", gkg: "g/kg", mgkgmin: "mg/kg/min",
+    wGlu5T: "Glucosa > 5 mg/kg/min", wGlu5M: "Supera el máximo de ESPEN: reduce el aporte de glucosa (más lípidos o menos calorías).",
+    wGlu35T: "Glucosa > 3,5 g/kg/día", wGlu35M: "Por encima del límite de SEMICYUC.",
+    wLipT: "Lípidos totales > 1,5 g/kg/día", wLipM: "Supera el máximo de ESPEN (cuenta el propofol). Reduce lípidos de la NP o revisa la sedación.",
+    wOverT: "Sobrealimentación", wOverM: "Las calorías no nutricionales y las proteínas ya cubren o superan el objetivo: no queda margen para glucosa. Revisa el objetivo o reduce lípidos.",
+    wNegLipT: "El propofol ya aporta los lípidos", wNegLipM: "Con este ritmo de propofol no hacen falta lípidos en la NP para llegar al objetivo de lípidos.",
+    wLipPctT: p => `Lípidos = ${p} % de las calorías`, wLipPctM: "SEMICYUC aconseja que los lípidos aporten el 25–40 % de las calorías y los hidratos de carbono en torno al 50 %. Valora bajar los lípidos (g/kg).",
+    wObeseT: "Obesidad (IMC ≥ 30)", missing: "Completa talla, peso y el dato de gasto energético para calcular.",
+    bag: "Volumen de la bolsa (orientativo)", aa: "Aminoácidos", glu: "Glucosa", lipE: "Lípidos",
+    bagNote: "Solo macronutrientes. Farmacia añade agua, electrolitos, vitaminas y oligoelementos, así que el volumen final es mayor. NP > 900 mOsm/L: solo por vía central.",
+    total: "Total", rate24: "Ritmo en 24 h",
+    start: "Inicio progresivo", rfTitle: "Riesgo de síndrome de realimentación (NICE)",
+    rfA: "Alto riesgo si 1 o más:", rfA1: "IMC < 16", rfA2: "Pérdida de peso involuntaria > 15 % en 3–6 meses", rfA3: "Ingesta escasa o nula > 10 días", rfA4: "K, fosfato o Mg bajos antes de empezar",
+    rfB: "…o si 2 o más:", rfB1: "IMC < 18,5", rfB2: "Pérdida de peso involuntaria > 10 % en 3–6 meses", rfB3: "Ingesta escasa o nula > 5 días", rfB4: "Alcohol, o insulina, quimioterapia, antiácidos o diuréticos",
+    rfX: "Caso extremo (IMC < 14 o ingesta nula > 15 días)",
+    rfHigh: "Alto riesgo de realimentación", rfHighM: "NICE: empezar con ≤ 10 kcal/kg/día (5 en casos extremos) y llegar al objetivo en 4–7 días. Tiamina 200–300 mg/día antes de empezar y durante los primeros 10 días. Fosfato, K y Mg: corregir y controlar a diario.",
+    rfLow: "Sin alto riesgo de realimentación", rfLowM: "Empezar al 50 % (NICE, SEMICYUC 50–60 %) y llegar al objetivo hacia el día 3–4, no antes de las 48–72 h (ESPEN).",
+    day: "Día", pctT: "% objetivo", kcal: "kcal", protG: "Proteínas", mlh: "ml/h",
+    phosNote: "Si aparece hipofosfatemia (< 0,65 mmol/L o caída > 0,16 mmol/L): restringir la energía 48 h y después subir poco a poco (ESPEN). Electrolitos 2–3 veces al día.",
+    monitor: "Controles (ESPEN): glucemia al menos cada 4 h los 2 primeros días; K, Mg y fosfato al menos a diario la primera semana.",
+    nbal: "Balance nitrogenado", urea: "Urea en orina de 24 h (g)", nIn: "Nitrógeno aportado (g/día)",
+    nLoss: "Pérdidas de nitrógeno", nBal: "Balance", nNote: "Fórmula habitual: N perdido = urea (g) × 0,467 + 4 g de pérdidas no urinarias. Orientativa: no válida con diarrea, fístulas o TCRR (pérdidas mayores).",
+    trans: "Transición a nutrición enteral u oral", enK: "kcal recibidas por vía enteral/oral (24 h)", enP: "Proteínas recibidas por vía enteral/oral (g)",
+    cover: "Cobertura del objetivo", npNeed: "NP complementaria necesaria",
+    transNote: "Reduce la NP en la misma medida en que sube la nutrición enteral. SEMICYUC: NP complementaria si no se alcanza el objetivo el día 4; para retirar la sonda, la vía oral debe cubrir ≥ 75 %. La retirada final de la NP la decide el médico.",
+    stopNote: "Al suspender la NP: no la pares bruscamente sin avisar (riesgo de hipoglucemia de rebote); controla la glucemia y sigue el protocolo de la unidad.",
+    src: "Fuentes",
+  },
+  en: {
+    tabInf: "Infusions", tabNut: "Nutrition",
+    title: "Parenteral nutrition", lead: "Calculates requirements, macronutrient split, progressive start and weaning. Guidance only: the prescription and final bag composition belong to the doctor and pharmacy.",
+    patient: "Patient", sex: "Sex", male: "Male", female: "Female", age: "Age (years)", height: "Height (cm)", weight: "Usual weight (kg)",
+    weightHint: "SEMICYUC: use pre-admission weight; current weight is distorted by resuscitation.",
+    bmi: "BMI", ibw: "Ideal weight", abw: "Adjusted weight", refW: "Reference weight",
+    refAuto: "Automatic", refHab: "Usual weight", refIdeal: "Ideal weight", refAdj: "Adjusted weight",
+    obeseNote: "BMI ≥ 30: adjusted weight is used (ESPEN: ideal weight + 25 % of the excess). SEMICYUC suggests 50–70 % of expenditure and 2–2.5 g/kg protein on ideal weight in obesity.",
+    energy: "Energy expenditure", method: "Method", mKcal: "kcal/kg (no calorimetry)", mCI: "Indirect calorimetry", mVco2: "Ventilator VCO₂", mPenn: "Penn State (mechanical ventilation)",
+    kcalkg: "kcal/kg/day", measured: "Measured expenditure (kcal/day)", vco2: "VCO₂ (ml/min)", tmax: "Maximum temperature 24 h (°C)", ve: "Minute volume (L/min)",
+    pennNeeds: "Needs age, sex, height and weight.", pennUsed: v => `Penn State ${v} equation`,
+    phase: "Phase", ph1: "Early acute (days 1–3)", ph2: "Late acute (days 4–7)", ph3: "Stable / recovery",
+    pct: "% of expenditure to cover", pctHint: "ESPEN defaults: ≤ 70 % on days 1–3 (and the whole 1st week if expenditure is estimated); 80–100 % of measured from day 4.",
+    macro: "Protein and lipids", prot: "Protein (g/kg/day)", protHint: "ESPEN 1.3 g/kg, progressive · SEMICYUC 1.2–1.5 (early), 1.5–2 (stable), 2–2.5 on CRRT.",
+    lip: "Lipids (g/kg/day)", lipHint: "ESPEN up to 1 (tolerance 1.5, including propofol) · SEMICYUC 0.7–1.3. Reduce if triglycerides > 400 mg/dl.",
+    nonNut: "Non-nutritional calories", propofol: "Propofol (ml/h)", dex: "5 % dextrose (ml/day)", other: "Other (kcal/day, e.g. citrate)",
+    nonNutHint: "ESPEN: propofol (1.1 kcal/ml) and CRRT citrate count as calorie intake.",
+    result: "Result (24 h)", ee: "Estimated expenditure", target: "Total calorie target", fromNP: "Provided by PN", nonNutK: "Non-nutritional calories",
+    protein: "Protein", nitrogen: "Nitrogen", glucose: "Glucose", lipids: "PN lipids", ratio: "non-protein kcal / g N",
+    perKg: "kcal/kg", gkg: "g/kg", mgkgmin: "mg/kg/min",
+    wGlu5T: "Glucose > 5 mg/kg/min", wGlu5M: "Above the ESPEN maximum: reduce glucose (more lipids or fewer calories).",
+    wGlu35T: "Glucose > 3.5 g/kg/day", wGlu35M: "Above the SEMICYUC limit.",
+    wLipT: "Total lipids > 1.5 g/kg/day", wLipM: "Above the ESPEN maximum (propofol counts). Reduce PN lipids or review sedation.",
+    wOverT: "Overfeeding", wOverM: "Non-nutritional calories and protein already meet or exceed the target: no room left for glucose. Review the target or reduce lipids.",
+    wNegLipT: "Propofol already provides the lipids", wNegLipM: "At this propofol rate no PN lipids are needed to reach the lipid target.",
+    wLipPctT: p => `Lipids = ${p} % of calories`, wLipPctM: "SEMICYUC advises lipids to provide 25–40 % of calories and carbohydrates around 50 %. Consider lowering lipids (g/kg).",
+    wObeseT: "Obesity (BMI ≥ 30)", missing: "Enter height, weight and the energy expenditure data to calculate.",
+    bag: "Bag volume (guide)", aa: "Amino acids", glu: "Glucose", lipE: "Lipids",
+    bagNote: "Macronutrients only. Pharmacy adds water, electrolytes, vitamins and trace elements, so the final volume is larger. PN > 900 mOsm/L: central line only.",
+    total: "Total", rate24: "Rate over 24 h",
+    start: "Progressive start", rfTitle: "Refeeding syndrome risk (NICE)",
+    rfA: "High risk if 1 or more:", rfA1: "BMI < 16", rfA2: "Unintentional weight loss > 15 % in 3–6 months", rfA3: "Little or no intake > 10 days", rfA4: "Low K, phosphate or Mg before feeding",
+    rfB: "…or if 2 or more:", rfB1: "BMI < 18.5", rfB2: "Unintentional weight loss > 10 % in 3–6 months", rfB3: "Little or no intake > 5 days", rfB4: "Alcohol, or insulin, chemotherapy, antacids or diuretics",
+    rfX: "Extreme case (BMI < 14 or negligible intake > 15 days)",
+    rfHigh: "High refeeding risk", rfHighM: "NICE: start at ≤ 10 kcal/kg/day (5 in extreme cases) and reach the target in 4–7 days. Thiamine 200–300 mg/day before starting and for the first 10 days. Phosphate, K and Mg: correct and check daily.",
+    rfLow: "No high refeeding risk", rfLowM: "Start at 50 % (NICE; SEMICYUC 50–60 %) and reach the target around day 3–4, not before 48–72 h (ESPEN).",
+    day: "Day", pctT: "% target", kcal: "kcal", protG: "Protein", mlh: "ml/h",
+    phosNote: "If hypophosphataemia appears (< 0.65 mmol/L or a drop > 0.16 mmol/L): restrict energy for 48 h, then increase gradually (ESPEN). Electrolytes 2–3 times a day.",
+    monitor: "Monitoring (ESPEN): glucose at least every 4 h for the first 2 days; K, Mg and phosphate at least daily in the first week.",
+    nbal: "Nitrogen balance", urea: "24 h urine urea (g)", nIn: "Nitrogen given (g/day)",
+    nLoss: "Nitrogen losses", nBal: "Balance", nNote: "Usual formula: N lost = urea (g) × 0.467 + 4 g non-urinary losses. Guide only: not valid with diarrhoea, fistulas or CRRT (higher losses).",
+    trans: "Transition to enteral or oral nutrition", enK: "kcal received enterally/orally (24 h)", enP: "Protein received enterally/orally (g)",
+    cover: "Target coverage", npNeed: "Supplemental PN needed",
+    transNote: "Reduce PN as enteral nutrition increases. SEMICYUC: supplemental PN if the target is not met by day 4; to remove the feeding tube, oral intake should cover ≥ 75 %. Final PN withdrawal is a medical decision.",
+    stopNote: "When stopping PN: do not stop it abruptly without telling the team (risk of rebound hypoglycaemia); check glucose and follow your unit's protocol.",
+    src: "Sources",
+  },
+};
+const L = NT[LANG];
+const K_AA = 4, K_GLU = 4, K_LIP = 10, PROP_KCAL = 1.1, PROP_LIP = 0.1;
+const st = { sex: "h", age: "", h: "", w: "", ref: "auto", meth: "kcal", kcalkg: 25, ci: "", vco2: "", tmax: 37, ve: 8, ph: "1", pct: "", prot: 1.3, lip: 1, prop: 0, dex: 0, oth: 0,
+  aa: 10, gl: 50, le: 20, rf: {}, urea: "", nIn: "", enK: "", enP: "" };
+
+const f1 = v => fmt(v, 1), f0 = v => fmt(v, 0);
+const field = (id, label, val, extra = "") => `<label class="f">${label}<input data-k="${id}" type="number" inputmode="decimal" min="0" step="any" value="${esc(val)}" ${extra}></label>`;
+const sel = (id, label, opts, val) => `<label class="f">${label}<select data-k="${id}">${opts.map(([v, t]) => `<option value="${v}" ${String(v) === String(val) ? "selected" : ""}>${t}</option>`).join("")}</select></label>`;
+const alert = (c, t, m) => `<div class="alert ${c} small"><b>${t}</b>${m}</div>`;
+const row = (a, b, c = "") => `<tr><td>${a}</td><td class="num" style="text-align:right"><b>${b}</b>${c ? `<div class="muted small" style="white-space:normal">${c}</div>` : ""}</td></tr>`;
+
+function calcAll() {
+  const h = num(st.h), w = num(st.w), age = num(st.age), male = st.sex === "h";
+  const r = {};
+  if (h > 100 && w > 0) {
+    r.bmi = w / (h / 100) ** 2;
+    r.ibw = 0.9 * h - (male ? 100 : 106);
+    r.abw = w > r.ibw ? r.ibw + 0.25 * (w - r.ibw) : w;
+    r.ref = st.ref === "hab" ? w : st.ref === "ideal" ? r.ibw : st.ref === "adj" ? r.abw : (r.bmi >= 30 ? r.abw : w);
+  }
+  // Gasto energético
+  const measuredM = st.meth === "ci" || st.meth === "vco2";
+  if (st.meth === "kcal" && r.ref) r.ee = num(st.kcalkg) * r.ref;
+  if (st.meth === "ci") r.ee = num(st.ci);
+  if (st.meth === "vco2") r.ee = num(st.vco2) * 8.19;
+  if (st.meth === "penn" && r.bmi && age > 0) {
+    const mif = 10 * w + 6.25 * h - 5 * age + (male ? 5 : -161);
+    const tm = num(st.tmax), ve = num(st.ve);
+    if (tm > 30 && ve > 0) {
+      const old = age >= 60 && r.bmi >= 30;
+      r.penn = old ? "2010" : "2003b";
+      r.ee = old ? mif * 0.71 + tm * 85 + ve * 64 - 3085 : mif * 0.96 + tm * 167 + ve * 31 - 6212;
+    }
+  }
+  // % a cubrir por defecto
+  const defPct = st.ph === "1" ? 70 : st.ph === "2" ? (measuredM ? 90 : 70) : 100;
+  r.defPct = defPct;
+  const pct = st.pct === "" ? defPct : num(st.pct);
+  if (!(r.ee > 0) || !r.ref) return r;
+  r.pct = pct;
+  r.target = r.ee * pct / 100;
+  r.protG = num(st.prot) * r.ref; r.protK = r.protG * K_AA; r.N = r.protG / 6.25;
+  r.propK = num(st.prop) * 24 * PROP_KCAL || 0; r.propLip = num(st.prop) * 24 * PROP_LIP || 0;
+  r.dexK = (num(st.dex) || 0) * 0.05 * K_GLU; r.othK = num(st.oth) || 0;
+  r.nonNut = r.propK + r.dexK + r.othK;
+  const lipTarget = num(st.lip) * r.ref;
+  r.lipG = Math.max(0, lipTarget - r.propLip); r.lipNeg = lipTarget > 0 && r.propLip >= lipTarget;
+  r.lipK = r.lipG * K_LIP;
+  let gluK = r.target - r.protK - r.lipK - r.nonNut;
+  r.over = gluK < 0; r.gluG = Math.max(0, gluK) / K_GLU; r.gluK = r.gluG * K_GLU;
+  r.gluMgKgMin = r.gluG * 1000 / (r.ref * 1440); r.gluGkg = r.gluG / r.ref;
+  r.lipTotKg = (r.lipG + r.propLip) / r.ref;
+  r.npK = r.protK + r.lipK + r.gluK;
+  r.ratio = r.N > 0 ? (r.lipK + r.gluK) / r.N : NaN;
+  // Volúmenes
+  r.vAA = r.protG / (st.aa / 100); r.vGL = r.gluG / (st.gl / 100); r.vLE = r.lipG / (st.le / 100);
+  r.vol = r.vAA + r.vGL + r.vLE; r.rate = r.vol / 24;
+  return r;
+}
+
+function planHTML(r) {
+  const rf = st.rf, bmi = r.bmi || 99;
+  const a = [bmi < 16, rf.a2, rf.a3, rf.a4].filter(Boolean).length;
+  const b = [bmi < 18.5, rf.b2, rf.b3, rf.b4].filter(Boolean).length;
+  const extreme = bmi < 14 || rf.x;
+  const high = a >= 1 || b >= 2 || extreme;
+  const chk = (k, t, auto) => `<label class="pick"><input type="checkbox" data-rf="${k}" ${auto !== undefined ? (auto ? "checked disabled" : "disabled") : rf[k] ? "checked" : ""}><span>${t}</span></label>`;
+  let h = `<div class="sec-t" style="margin-top:4px">${L.rfTitle}</div>
+    <p class="small muted" style="margin:0">${L.rfA}</p>
+    ${chk("a1", L.rfA1, bmi < 16)}${chk("a2", L.rfA2)}${chk("a3", L.rfA3)}${chk("a4", L.rfA4)}
+    <p class="small muted" style="margin:6px 0 0">${L.rfB}</p>
+    ${chk("b1", L.rfB1, bmi < 18.5)}${chk("b2", L.rfB2)}${chk("b3", L.rfB3)}${chk("b4", L.rfB4)}
+    ${chk("x", L.rfX)}`;
+  h += high ? alert("bad", L.rfHigh, L.rfHighM) : alert("ok", L.rfLow, L.rfLowM);
+  if (r.target > 0) {
+    const kgW = num(st.w);
+    let pcts;
+    if (high) {
+      const startK = (extreme ? 5 : 10) * kgW;
+      const p1 = Math.min(100, startK / r.target * 100);
+      pcts = [0, 1, 2, 3, 4, 5, 6].map(i => i >= 4 ? 100 : p1 + (100 - p1) * i / 4);   // objetivo el día 5 (NICE: 4–7 días)
+    } else pcts = [50, 70, 85, 100, 100, 100, 100];
+    h += `<div class="tscroll"><table class="tbl"><thead><tr><th>${L.day}</th><th>${L.pctT}</th><th>${L.kcal}</th><th>${L.protG}</th><th>${L.mlh}</th></tr></thead><tbody>` +
+      pcts.slice(0, 5).map((p, i) => `<tr><td>${i + 1}</td><td class="num">${f0(p)} %</td><td class="num">${f0(r.npK * p / 100)}</td><td class="num">${f0(r.protG * p / 100)} g</td><td class="num"><b>${f1(r.rate * p / 100)}</b></td></tr>`).join("") +
+      `</tbody></table></div><p class="small muted">${LANG === "en" ? "Same bag composition at a reduced rate; kcal and protein of the PN only (non-nutritional calories not included)." : "Misma composición de bolsa a menor ritmo; kcal y proteínas solo de la NP (sin calorías no nutricionales)."}</p>`;
+  }
+  h += `<p class="small">${L.phosNote}</p><p class="small muted">${L.monitor}</p>`;
+  return h;
+}
+
+function render() {
+  const r = calcAll();
+  const W = v => v ? `${f1(v)} kg` : "—";
+  const refOpts = [["auto", L.refAuto], ["hab", L.refHab], ["ideal", L.refIdeal], ["adj", L.refAdj]];
+  let h = `<div class="seg" style="margin-bottom:14px"><a href="#calc" role="button" aria-pressed="false">${L.tabInf}</a><a href="#nutri" role="button" aria-pressed="true">${L.tabNut}</a></div>
+  <h2 class="hfav">${L.title}${typeof favBtn === "function" ? favBtn("v:nutri") : ""}</h2><p class="lead">${L.lead}</p>
+  <div class="card"><div class="sec-t">${L.patient}</div><div class="fgrid">
+    ${sel("sex", L.sex, [["h", L.male], ["m", L.female]], st.sex)}${field("age", L.age, st.age)}
+    ${field("h", L.height, st.h)}${field("w", L.weight, st.w)}
+    <p class="full small muted" style="margin:0">${L.weightHint}</p>
+    ${sel("ref", L.refW, refOpts, st.ref)}
+    <div class="conc full" style="margin:0"><span>${L.bmi} <b>${r.bmi ? f1(r.bmi) : "—"}</b></span><span>${L.ibw} <b>${W(r.ibw)}</b></span><span>${L.abw} <b>${W(r.abw)}</b></span><span>${L.refW}: <b>${W(r.ref)}</b></span></div>
+  </div>${r.bmi >= 30 ? alert("warn", L.wObeseT, L.obeseNote) : ""}</div>`;
+  const meth = [["kcal", L.mKcal], ["ci", L.mCI], ["vco2", L.mVco2], ["penn", L.mPenn]];
+  let mf = "";
+  if (st.meth === "kcal") mf = field("kcalkg", L.kcalkg, st.kcalkg);
+  if (st.meth === "ci") mf = field("ci", L.measured, st.ci);
+  if (st.meth === "vco2") mf = field("vco2", L.vco2, st.vco2) + `<p class="small muted" style="margin:0;align-self:end">ESPEN: REE = VCO₂ × 8,19</p>`.replace("8,19", LANG === "en" ? "8.19" : "8,19");
+  if (st.meth === "penn") mf = field("tmax", L.tmax, st.tmax) + field("ve", L.ve, st.ve) + `<p class="full small muted" style="margin:0">${r.penn ? L.pennUsed(r.penn) + (LANG === "en" ? " (2010: age ≥ 60 and BMI ≥ 30). Mifflin with usual weight." : " (2010: edad ≥ 60 e IMC ≥ 30). Mifflin con el peso habitual.") : L.pennNeeds}</p>`;
+  h += `<div class="card"><div class="sec-t">${L.energy}</div><div class="fgrid">
+    <div class="full">${sel("meth", L.method, meth, st.meth)}</div>${mf}
+    ${sel("ph", L.phase, [["1", L.ph1], ["2", L.ph2], ["3", L.ph3]], st.ph)}
+    ${field("pct", L.pct, st.pct, `placeholder="${r.defPct}"`)}
+    <p class="full small muted" style="margin:0">${L.pctHint}</p></div></div>
+  <div class="card"><div class="sec-t">${L.macro}</div><div class="fgrid">
+    ${field("prot", L.prot, st.prot)}${field("lip", L.lip, st.lip)}
+    <p class="full small muted" style="margin:0">${L.protHint}<br>${L.lipHint}</p></div></div>
+  <div class="card"><div class="sec-t">${L.nonNut}</div><div class="fgrid">
+    ${field("prop", L.propofol, st.prop)}${field("dex", L.dex, st.dex)}${field("oth", L.other, st.oth)}
+    <p class="full small muted" style="margin:0">${L.nonNutHint}</p></div></div>`;
+  if (!(r.target > 0)) {
+    h += `<div class="alert info small"><b>${L.result}</b>${L.missing}</div>`;
+  } else {
+    const ref = r.ref;
+    h += `<div class="card"><div class="sec-t">${L.result}</div><table class="tbl"><tbody>
+      ${row(L.ee, `${f0(r.ee)} kcal`, `${f1(r.ee / ref)} ${L.perKg}`)}
+      ${row(`${L.target} (${f0(r.pct)} %)`, `${f0(r.target)} kcal`, `${f1(r.target / ref)} ${L.perKg}`)}
+      ${row(L.nonNutK, `${f0(r.nonNut)} kcal`, "")}
+      ${row(L.fromNP, `${f0(r.npK)} kcal`, "")}
+      ${row(L.protein, `${f0(r.protG)} g`, `${f1(r.protG / ref)} ${L.gkg} · ${f0(r.protK)} kcal`)}
+      ${row(L.nitrogen, `${f1(r.N)} g`, "")}
+      ${row(L.glucose, `${f0(r.gluG)} g`, `${fmt(r.gluMgKgMin, 2)} ${L.mgkgmin} · ${f1(r.gluGkg)} ${L.gkg}`)}
+      ${row(L.lipids, `${f0(r.lipG)} g`, `${f1(r.lipG / ref)} ${L.gkg} · ${f0(r.lipK)} kcal`)}
+      ${row(L.ratio, isFinite(r.ratio) ? f0(r.ratio) : "—", "")}
+    </tbody></table>`;
+    if (r.over) h += alert("bad", L.wOverT, L.wOverM);
+    if (r.gluMgKgMin > 5) h += alert("bad", L.wGlu5T, L.wGlu5M);
+    else if (r.gluGkg > 3.5) h += alert("warn", L.wGlu35T, L.wGlu35M);
+    if (r.lipTotKg > 1.5) h += alert("bad", L.wLipT, L.wLipM);
+    if (r.lipNeg) h += alert("info", L.wNegLipT, L.wNegLipM);
+    const lipPct = (r.lipK + r.propK) / r.target * 100;
+    if (lipPct > 40) h += alert("warn", L.wLipPctT(f0(lipPct)), L.wLipPctM);
+    h += `</div>`;
+    // Bolsa
+    const cs = (k, opts) => `<select data-k="${k}" aria-label="%">${opts.map(o => `<option value="${o}" ${o === st[k] ? "selected" : ""}>${fmt(o)} %</option>`).join("")}</select>`;
+    h += `<div class="card"><div class="sec-t">${L.bag}</div><table class="tbl"><tbody>
+      <tr><td>${L.aa} ${cs("aa", [10, 15])}</td><td class="num"><b>${f0(r.vAA)} ml</b></td></tr>
+      <tr><td>${L.glu} ${cs("gl", [20, 30, 40, 50, 70])}</td><td class="num"><b>${f0(r.vGL)} ml</b></td></tr>
+      <tr><td>${L.lipE} ${cs("le", [20])}</td><td class="num"><b>${f0(r.vLE)} ml</b></td></tr>
+      <tr><td><b>${L.total}</b></td><td class="num"><b>${f0(r.vol)} ml</b></td></tr>
+      <tr><td>${L.rate24}</td><td class="num"><b>${f1(r.rate)} ml/h</b></td></tr></tbody></table>
+      <p class="small muted">${L.bagNote}</p></div>`;
+  }
+  h += `<details class="acc" ${st.openStart ? "open" : ""} data-acc="openStart"><summary>${L.start}</summary><div class="in">${planHTML(r)}</div></details>`;
+  // Balance nitrogenado
+  const nIn = st.nIn !== "" ? num(st.nIn) : r.N;
+  let nb = "";
+  if (num(st.urea) > 0 && nIn > 0) {
+    const loss = num(st.urea) * 0.467 + 4, bal = nIn - loss;
+    nb = `<div class="result"><div class="sub">${L.nLoss}: ${f1(loss)} g</div><div class="big" style="color:${bal < 0 ? "var(--bad)" : "var(--ok)"}">${bal > 0 ? "+" : ""}${f1(bal)} <small>g N</small></div><div class="sub">${L.nBal}</div></div>`;
+  }
+  h += `<details class="acc" ${st.openN ? "open" : ""} data-acc="openN"><summary>${L.nbal}</summary><div class="in"><div class="fgrid">
+    ${field("urea", L.urea, st.urea)}${field("nIn", L.nIn, st.nIn, `placeholder="${r.N ? f1(r.N) : ""}"`)}</div>${nb}<p class="small muted">${L.nNote}</p></div></details>`;
+  // Transición
+  let tr = "";
+  if (r.target > 0 && num(st.enK) >= 0 && st.enK !== "") {
+    const enK = num(st.enK), enP = num(st.enP) || 0;
+    const cov = enK / (r.target - r.nonNut) * 100;
+    tr = `<div class="result"><div class="sub">${L.cover}</div><div class="big">${f0(cov)} <small>%</small></div>
+      <div class="sub">${L.npNeed}: <b>${f0(Math.max(0, r.target - r.nonNut - enK))} kcal</b> · <b>${f0(Math.max(0, r.protG - enP))} g</b> ${LANG === "en" ? "protein" : "de proteínas"}</div></div>`;
+  }
+  h += `<details class="acc" ${st.openT ? "open" : ""} data-acc="openT"><summary>${L.trans}</summary><div class="in"><div class="fgrid">
+    ${field("enK", L.enK, st.enK)}${field("enP", L.enP, st.enP)}</div>${tr}<p class="small">${L.transNote}</p><p class="small muted">${L.stopNote}</p></div></details>`;
+  h += `<p class="src">${L.src}: <a href="https://doi.org/10.1016/j.clnu.2023.07.011" target="_blank" rel="noopener">Singer P, et al. ESPEN practical and partially revised guideline: Clinical nutrition in the ICU. Clin Nutr 2023;42:1671-89</a> · <a href="https://www.medintensiva.org/en-recommendations-for-specialized-nutritional-metabolic-management-articulo-S2173572720300692" target="_blank" rel="noopener">SEMICYUC (GTMNM). ${LANG === "en" ? "Recommendations for specialized nutritional-metabolic management of the critical patient" : "Recomendaciones para el tratamiento nutrometabólico especializado del paciente crítico"}. Med Intensiva 2020;44 Suppl 1</a> · <a href="https://www.nice.org.uk/guidance/cg32" target="_blank" rel="noopener">NICE CG32 Nutrition support for adults</a> · ASPEN 2022 (Compher C, et al. JPEN 2022;46:12-41): 12–25 kcal/kg ${LANG === "en" ? "in the first 7–10 days; protein 1.2–2.0 g/kg/day" : "los primeros 7–10 días; proteínas 1,2–2,0 g/kg/día"}.</p>`;
+  const box = $("#v-nutri");
+  const focus = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.k : null;
+  const pos = focus ? document.activeElement.selectionStart : null;
+  box.innerHTML = h;
+  if (focus) { const el = box.querySelector(`[data-k="${focus}"]`); if (el) { el.focus(); try { if (pos != null) el.setSelectionRange(pos, pos); } catch {} } }
+}
+
+function onChange(e) {
+  const t = e.target;
+  if (t.dataset.k) {
+    const k = t.dataset.k;
+    st[k] = ["aa", "gl", "le"].includes(k) ? +t.value : t.value;
+    if (k === "ph" || k === "meth") st.pct = "";
+    if (k === "meth" && t.value === "kcal") st.kcalkg = st.kcalkg || 25;
+    render();
+  } else if (t.dataset.rf) { st.rf[t.dataset.rf] = t.checked; render(); }
+}
+const box = $("#v-nutri");
+if (box) {
+  box.addEventListener("input", e => { if (e.target.tagName === "INPUT" && e.target.type !== "checkbox") onChange(e); });
+  box.addEventListener("change", e => { if (e.target.tagName === "SELECT" || e.target.type === "checkbox") onChange(e); });
+  box.addEventListener("toggle", e => { const d = e.target.closest && e.target.closest("details[data-acc]"); if (d) st[d.dataset.acc] = d.open; }, true);
+  render();
+}
+})();
 
 </script>
 <script>
