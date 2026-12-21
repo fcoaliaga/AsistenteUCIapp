@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-IDXUB4wjCqYfI3HFSUYS3g/rOxXLGPfZ3TN/NZZHmNI=' 'sha256-YYiXhaTB2f2W6tECB+FTGSYk2TfK0Lm6GmYHhr/VoUA=' 'sha256-5InDJF+w9entzRQ9qnD0/FgzwutP3TCzeHAxYttq7eg=' 'sha256-KE4B8CLgMSda7vRWwJxQX1WlgglK4zLEFDQkIS5Vwgg=' 'sha256-3unLkyIaOZP78IN+Buxbzvzn5YB1JcJ5wq1yCq/80qI=' 'sha256-+5JO4DzlJKd3fS76Qv2KlAcCLPlywiCoMbyFTHLTiJk='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>ICU Nurse Assistant</title>
 <meta name="description" content="Pocket guide for ICU nurses: preparation, dilution, doses, lines and Y-site compatibility of ICU drugs, infusion calculators and key techniques.">
@@ -3106,7 +3107,8 @@ const store = {
   get(k) { try { return localStorage.getItem(k); } catch { return null; } },
   set(k, v) { try { localStorage.setItem(k, v); } catch {} },
 };
-const BY = Object.fromEntries(FARMACOS.map(d => [d.id, d]));
+// Sin prototipo: una clave como "__proto__" o "constructor" (p. ej. en la dirección o en favoritos manipulados) no encuentra nada.
+const BY = Object.assign(Object.create(null), Object.fromEntries(FARMACOS.map(d => [d.id, d])));
 const byName = (a, b) => a.n.localeCompare(b.n, LANG);
 const dur = min => { const hh = Math.floor(min / 60), mm = min % 60; return hh ? hh + " h" + (mm ? " " + mm + " min" : "") : mm + " min"; };
 
@@ -3540,7 +3542,7 @@ function favLabel(k) {
   const [t, id] = k.split(":");
   if (t === "f") return BY[id] ? BY[id].n : null;
   if (t === "c") return BY[id] ? T.favCalc(BY[id].n) : null;
-  if (t === "v") return T.viewN[id] || null;
+  if (t === "v") return Object.prototype.hasOwnProperty.call(T.viewN, id) ? T.viewN[id] : null;
   return null;
 }
 const favHref = k => { const [t, id] = k.split(":"); return t === "f" ? "#f/" + id : t === "c" ? "#calc/" + id : "#" + id; };
@@ -3613,7 +3615,8 @@ function initFavs() {
 const VIEWS = ["farmacos", "ficha", "favs", "calc", "nutri", "vias", "tec", "compat", "guia"];
 function go(v) { location.hash = v; }
 function route() {
-  const h = decodeURIComponent(location.hash.slice(1)) || "farmacos";
+  let h;
+  try { h = decodeURIComponent(location.hash.slice(1)) || "farmacos"; } catch { h = "farmacos"; }  // dirección mal formada
   const [v, arg] = h.split("/");
   const view = VIEWS.includes(v) ? v : v === "f" ? "ficha" : "farmacos";
   if (view === "ficha") renderFicha(arg);

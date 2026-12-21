@@ -1,5 +1,5 @@
 /* Service worker de Asistente UCI: permite usarla sin conexión. Generado por build-web.js */
-const CACHE = "asistenteuci-74b0085378f2";
+const CACHE = "asistenteuci-7eceedc59e63";
 const FILES = ["./","index.html","en.html","manifest.webmanifest","icon-192.png","icon-512.png","apple-touch-icon.png"];
 
 self.addEventListener("install", e => {
@@ -16,7 +16,7 @@ self.addEventListener("fetch", e => {
   const req = e.request;
   if (req.method !== "GET" || new URL(req.url).origin !== location.origin) return;
   if (req.mode === "navigate") {
-    const page = /en.html$/.test(new URL(req.url).pathname) ? "en.html" : "index.html";
+    const page = /en\.html$/.test(new URL(req.url).pathname) ? "en.html" : "index.html";
     e.respondWith((async () => {
       try {
         const net = await Promise.race([
