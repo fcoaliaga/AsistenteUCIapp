@@ -6,7 +6,7 @@
   Cross-Origin-Opener-Policy: same-origin
   Cross-Origin-Resource-Policy: same-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-K3rs17VcybGst5BkcXSwWV4/6iypzV0kj+/AIHd4QYw=' 'sha256-IDXUB4wjCqYfI3HFSUYS3g/rOxXLGPfZ3TN/NZZHmNI=' 'sha256-YYiXhaTB2f2W6tECB+FTGSYk2TfK0Lm6GmYHhr/VoUA=' 'sha256-KE4B8CLgMSda7vRWwJxQX1WlgglK4zLEFDQkIS5Vwgg=' 'sha256-3unLkyIaOZP78IN+Buxbzvzn5YB1JcJ5wq1yCq/80qI=' 'sha256-+5JO4DzlJKd3fS76Qv2KlAcCLPlywiCoMbyFTHLTiJk=' 'sha256-5InDJF+w9entzRQ9qnD0/FgzwutP3TCzeHAxYttq7eg='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; upgrade-insecure-requests
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-K3rs17VcybGst5BkcXSwWV4/6iypzV0kj+/AIHd4QYw=' 'sha256-IDXUB4wjCqYfI3HFSUYS3g/rOxXLGPfZ3TN/NZZHmNI=' 'sha256-YYiXhaTB2f2W6tECB+FTGSYk2TfK0Lm6GmYHhr/VoUA=' 'sha256-KE4B8CLgMSda7vRWwJxQX1WlgglK4zLEFDQkIS5Vwgg=' 'sha256-Y5xUmmFOxnRCt8pgP7CY900yFJTzG0mLfBWRsaDylJ8=' 'sha256-+5JO4DzlJKd3fS76Qv2KlAcCLPlywiCoMbyFTHLTiJk=' 'sha256-5InDJF+w9entzRQ9qnD0/FgzwutP3TCzeHAxYttq7eg='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; upgrade-insecure-requests
 /
   Cache-Control: no-cache
 /index.html

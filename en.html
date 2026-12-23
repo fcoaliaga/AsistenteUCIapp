@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-IDXUB4wjCqYfI3HFSUYS3g/rOxXLGPfZ3TN/NZZHmNI=' 'sha256-YYiXhaTB2f2W6tECB+FTGSYk2TfK0Lm6GmYHhr/VoUA=' 'sha256-5InDJF+w9entzRQ9qnD0/FgzwutP3TCzeHAxYttq7eg=' 'sha256-KE4B8CLgMSda7vRWwJxQX1WlgglK4zLEFDQkIS5Vwgg=' 'sha256-3unLkyIaOZP78IN+Buxbzvzn5YB1JcJ5wq1yCq/80qI=' 'sha256-+5JO4DzlJKd3fS76Qv2KlAcCLPlywiCoMbyFTHLTiJk='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-IDXUB4wjCqYfI3HFSUYS3g/rOxXLGPfZ3TN/NZZHmNI=' 'sha256-YYiXhaTB2f2W6tECB+FTGSYk2TfK0Lm6GmYHhr/VoUA=' 'sha256-5InDJF+w9entzRQ9qnD0/FgzwutP3TCzeHAxYttq7eg=' 'sha256-KE4B8CLgMSda7vRWwJxQX1WlgglK4zLEFDQkIS5Vwgg=' 'sha256-Y5xUmmFOxnRCt8pgP7CY900yFJTzG0mLfBWRsaDylJ8=' 'sha256-+5JO4DzlJKd3fS76Qv2KlAcCLPlywiCoMbyFTHLTiJk='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>ICU Nurse Assistant</title>
 <meta name="description" content="Pocket guide for ICU nurses: preparation, dilution, doses, lines and Y-site compatibility of ICU drugs, infusion calculators and key techniques.">
@@ -3863,6 +3863,28 @@ function planHTML(r) {
   return h;
 }
 
+/* Lleva el contenido de "to" a "from" conservando los elementos existentes (foco, cursor y teclado del móvil). */
+function patchChildren(from, to) {
+  const a = [...from.childNodes], b = [...to.childNodes];
+  b.forEach((n, i) => {
+    const o = a[i];
+    if (!o) from.appendChild(n);
+    else if (o.nodeType !== n.nodeType || o.nodeName !== n.nodeName) from.replaceChild(n, o);
+    else if (o.nodeType !== 1) { if (o.nodeValue !== n.nodeValue) o.nodeValue = n.nodeValue; }
+    else patchElement(o, n);
+  });
+  a.slice(b.length).forEach(n => n.remove());
+}
+function patchElement(o, n) {
+  for (const at of [...o.attributes]) if (!n.hasAttribute(at.name)) o.removeAttribute(at.name);
+  for (const at of n.attributes) if (o.getAttribute(at.name) !== at.value) o.setAttribute(at.name, at.value);
+  patchChildren(o, n);
+  if (o.nodeName === "INPUT") {
+    if (o.type === "checkbox") o.checked = n.checked;
+    else if (o !== document.activeElement && o.value !== n.value) o.value = n.value;
+  } else if (o.nodeName === "SELECT" && o.value !== n.value) o.value = n.value;
+}
+
 function render() {
   const r = calcAll();
   const W = v => v ? `${f1(v)} kg` : "—";
@@ -3947,11 +3969,10 @@ function render() {
   h += `<details class="acc" ${st.openT ? "open" : ""} data-acc="openT"><summary>${L.trans}</summary><div class="in"><div class="fgrid">
     ${field("enK", L.enK, st.enK)}${field("enP", L.enP, st.enP)}</div>${tr}<p class="small">${L.transNote}</p><p class="small muted">${L.stopNote}</p></div></details>`;
   h += `<p class="src">${L.src}: <a href="https://doi.org/10.1016/j.clnu.2023.07.011" target="_blank" rel="noopener">Singer P, et al. ESPEN practical and partially revised guideline: Clinical nutrition in the ICU. Clin Nutr 2023;42:1671-89</a> · <a href="https://www.medintensiva.org/en-recommendations-for-specialized-nutritional-metabolic-management-articulo-S2173572720300692" target="_blank" rel="noopener">SEMICYUC (GTMNM). ${LANG === "en" ? "Recommendations for specialized nutritional-metabolic management of the critical patient" : "Recomendaciones para el tratamiento nutrometabólico especializado del paciente crítico"}. Med Intensiva 2020;44 Suppl 1</a> · <a href="https://www.nice.org.uk/guidance/cg32" target="_blank" rel="noopener">NICE CG32 Nutrition support for adults</a> · ASPEN 2022 (Compher C, et al. JPEN 2022;46:12-41): 12–25 kcal/kg ${LANG === "en" ? "in the first 7–10 days; protein 1.2–2.0 g/kg/day" : "los primeros 7–10 días; proteínas 1,2–2,0 g/kg/día"}.</p>`;
-  const box = $("#v-nutri");
-  const focus = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.k : null;
-  const pos = focus ? document.activeElement.selectionStart : null;
-  box.innerHTML = h;
-  if (focus) { const el = box.querySelector(`[data-k="${focus}"]`); if (el) { el.focus(); try { if (pos != null) el.setSelectionRange(pos, pos); } catch {} } }
+  // Actualiza solo lo que cambia: el campo en el que se escribe no se sustituye, así el cursor no se mueve.
+  const next = document.createElement("div");
+  next.innerHTML = h;
+  patchChildren($("#v-nutri"), next);
 }
 
 function onChange(e) {
